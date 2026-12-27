@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
@@ -98,3 +100,70 @@ def rag_pipeline(
     ]
 
     return {"answer": answer, "sources": sources}
+
+
+def stream_rag_pipeline(
+    user_query: str,
+    document_id: str,
+    namespace: str,
+    chat_history: list | None = None,
+) -> Iterator[dict]:
+    """
+    Retrieve relevant document chunks from Pinecone and stream answer tokens.
+
+    :param user_query: Question to answer from the indexed document.
+    :param document_id: Unique identifier of the document to filter retrieval by.
+    :param namespace: Pinecone namespace to query.
+    :param chat_history: Optional prior conversation turns for follow-up context.
+    :yield: Stream event dicts containing retrieved sources or generated tokens.
+    """
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                "You are a helpful assistant answering questions strictly from the provided documents.\n"
+                "Use only the context below to answer the question accurately and concisely. "
+                "Use chat history only to understand follow-up questions, not as a substitute for facts in the documents.\n"
+                'If the context does not contain enough information, respond with "I don\'t know based on the provided documents."\n\n'
+                "Context:\n{context}",
+            ),
+            MessagesPlaceholder(variable_name="chat_history"),
+            ("human", "{question}"),
+        ]
+    )
+
+    llm = init_llm()
+    rag_chain = prompt | llm | StrOutputParser()
+
+    docs = retrieve_chunks(user_query, document_id, namespace)
+
+    if not docs:
+        yield {"type": "sources", "data": []}
+        yield {"type": "token", "data": "I don't know based on the provided documents."}
+        return 
+        
+    reranked_docs = rerank_documents(user_query, docs)
+
+    sources = [
+        {
+            "document_id": doc.metadata.get("document_id"),
+            "file_name": doc.metadata.get("file_name"),
+            "page_number": doc.metadata.get("page_number"),
+            "snippet": doc.page_content[:200],
+        }
+        for doc in reranked_docs
+    ]
+
+    yield {"type": "sources", "data": sources}
+
+    for chunk in rag_chain.stream(
+        {
+            "context": format_docs(reranked_docs),
+            "question": user_query,
+            "chat_history": chat_history or [],
+        }
+    ):
+        if chunk:
+            yield {"type": "token", "data": chunk}
+
+    

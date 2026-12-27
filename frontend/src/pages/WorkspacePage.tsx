@@ -11,7 +11,7 @@ import { motion } from "motion/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import {
-  askQuestion,
+  askQuestionStream,
   deleteConversation,
   getConversationMessages,
   listConversations,
@@ -24,6 +24,7 @@ import {
 } from "../api/documents";
 import { ChatMessage } from "../components/ChatMessage";
 import { DocumentSidebar } from "../components/DocumentSidebar";
+import { LoginModal } from "../components/LoginModal";
 import { TopBar } from "../components/TopBar";
 import type { Theme } from "../hooks/useTheme";
 import type {
@@ -31,12 +32,15 @@ import type {
   ConversationSummary,
   DocumentData,
   LoginData,
+  LoginRequest,
+  SourceCitation,
 } from "../types/api";
 
 interface WorkspacePageProps {
-  user: LoginData;
+  user: LoginData | null;
   theme: Theme;
   onToggleTheme: () => void;
+  onLogin: (credentials: LoginRequest) => Promise<LoginData>;
   onLogout: () => void;
   onError: (message: string) => void;
 }
@@ -51,6 +55,7 @@ export function WorkspacePage({
   user,
   theme,
   onToggleTheme,
+  onLogin,
   onLogout,
   onError,
 }: WorkspacePageProps) {
@@ -64,15 +69,17 @@ export function WorkspacePage({
     Record<string, ChatTurn[]>
   >({});
 
-  const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(true);
+  const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(Boolean(user));
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
   const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [pendingQuery, setPendingQuery] = useState<string | null>(null);
+  const [streamingTurn, setStreamingTurn] = useState<ChatTurn | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   const feedEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -89,7 +96,20 @@ export function WorkspacePage({
   }, [query]);
 
   useEffect(() => {
+    if (!user) {
+      loadedConversationsRef.current.clear();
+      setDocuments([]);
+      setConversations([]);
+      setMessagesByConv({});
+      setActiveDocId(null);
+      setActiveConversationId(null);
+      setQuery("");
+      setIsLoadingWorkspace(false);
+      return;
+    }
+
     let cancelled = false;
+    setIsLoadingWorkspace(true);
 
     const loadWorkspace = async () => {
       try {
@@ -117,7 +137,7 @@ export function WorkspacePage({
     return () => {
       cancelled = true;
     };
-  }, [onError]);
+  }, [user, onError]);
 
   useEffect(() => {
     if (
@@ -177,7 +197,7 @@ export function WorkspacePage({
 
   useEffect(() => {
     feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeTurns.length, pendingQuery, isAsking]);
+  }, [activeTurns.length, pendingQuery, streamingTurn?.answer, isAsking]);
 
   const handleUpload = async (file: File) => {
     setIsUploading(true);
@@ -260,6 +280,10 @@ export function WorkspacePage({
   };
 
   const submitQuery = async (text: string) => {
+    if (!user) {
+      setLoginModalOpen(true);
+      return;
+    }
     const trimmed = text.trim();
     if (!trimmed || isAsking) return;
     if (!activeDocId) {
@@ -269,55 +293,86 @@ export function WorkspacePage({
 
     const targetConversationId = activeConversationId;
     setPendingQuery(trimmed);
+    setStreamingTurn(null);
     setIsAsking(true);
     setQuery("");
 
+    let currentSources: SourceCitation[] = [];
+    let currentAnswer = "";
+
     try {
-      const res = await askQuestion({
-        user_query: trimmed,
-        document_id: activeDocId,
-        conversation_id: targetConversationId,
-      });
-
-      const returnedConvId = res.data.conversation_id;
-      if (!returnedConvId) {
-        throw new Error("Missing conversation ID in response.");
-      }
-
-      loadedConversationsRef.current.add(returnedConvId);
-      setActiveConversationId(returnedConvId);
-
-      const turn: ChatTurn = {
-        id: crypto.randomUUID(),
-        conversation_id: returnedConvId,
-        document_id: res.data.document_id,
-        query: trimmed,
-        answer: res.data.answer,
-        sources: res.data.sources,
-        created_at: res.data.created_at,
-      };
-
-      setMessagesByConv((prev) => ({
-        ...prev,
-        [returnedConvId]: [...(prev[returnedConvId] ?? []), turn],
-      }));
-
-      setConversations((prev) => {
-        const existing = prev.find((c) => c.conversation_id === returnedConvId);
-        const updatedItem: ConversationSummary = {
-          conversation_id: returnedConvId,
-          title: existing?.title ?? trimmed,
+      await askQuestionStream(
+        {
+          user_query: trimmed,
           document_id: activeDocId,
-          filename: activeDocument?.filename ?? existing?.filename ?? null,
-          updated_at: res.data.created_at,
-        };
-        return [
-          updatedItem,
-          ...prev.filter((c) => c.conversation_id !== returnedConvId),
-        ];
-      });
+          conversation_id: targetConversationId,
+        },
+        {
+          onSources: (sources) => {
+            currentSources = sources;
+          },
+          onToken: (text) => {
+            currentAnswer += text;
+            setPendingQuery(null);
+            setStreamingTurn({
+              id: "streaming",
+              document_id: activeDocId,
+              query: trimmed,
+              answer: currentAnswer,
+              sources: currentSources,
+              created_at: new Date().toISOString(),
+            });
+          },
+          onDone: (meta) => {
+            loadedConversationsRef.current.add(meta.conversation_id);
+            setActiveConversationId(meta.conversation_id);
+
+            const turn: ChatTurn = {
+              id: crypto.randomUUID(),
+              conversation_id: meta.conversation_id,
+              document_id: meta.document_id,
+              query: trimmed,
+              answer: currentAnswer,
+              sources: currentSources,
+              created_at: meta.created_at,
+            };
+
+            setMessagesByConv((prev) => ({
+              ...prev,
+              [meta.conversation_id]: [
+                ...(prev[meta.conversation_id] ?? []),
+                turn,
+              ],
+            }));
+
+            setConversations((prev) => {
+              const existing = prev.find(
+                (c) => c.conversation_id === meta.conversation_id
+              );
+              const updatedItem: ConversationSummary = {
+                conversation_id: meta.conversation_id,
+                title: existing?.title ?? trimmed,
+                document_id: activeDocId,
+                filename: activeDocument?.filename ?? existing?.filename ?? null,
+                updated_at: meta.created_at,
+              };
+              return [
+                updatedItem,
+                ...prev.filter(
+                  (c) => c.conversation_id !== meta.conversation_id
+                ),
+              ];
+            });
+
+            setStreamingTurn(null);
+          },
+        }
+      );
     } catch (err) {
-      setQuery(trimmed);
+      setStreamingTurn(null);
+      if (!currentAnswer) {
+        setQuery(trimmed);
+      }
       onError(
         err instanceof ApiError ? err.message : "Failed to generate answer."
       );
@@ -329,6 +384,10 @@ export function WorkspacePage({
 
   const handleFormSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      setLoginModalOpen(true);
+      return;
+    }
     void submitQuery(query);
   };
 
@@ -353,6 +412,7 @@ export function WorkspacePage({
           theme={theme}
           onToggleTheme={onToggleTheme}
           onToggleSidebar={() => setMobileSidebarOpen((v) => !v)}
+          onOpenLogin={() => setLoginModalOpen(true)}
           onLogout={onLogout}
         />
 
@@ -371,11 +431,16 @@ export function WorkspacePage({
                     </span>
                   </div>
                 </div>
-              ) : activeTurns.length > 0 || pendingQuery || isAsking ? (
+              ) : activeTurns.length > 0 ||
+                pendingQuery ||
+                streamingTurn ||
+                isAsking ? (
                 <div className="space-y-7 pb-4">
                   {activeTurns.map((turn) => (
                     <ChatMessage key={turn.id} turn={turn} />
                   ))}
+
+                  {streamingTurn && <ChatMessage turn={streamingTurn} />}
 
                   {pendingQuery && (
                     <motion.div
@@ -389,7 +454,7 @@ export function WorkspacePage({
                     </motion.div>
                   )}
 
-                  {isAsking && (
+                  {isAsking && !streamingTurn && (
                     <motion.div
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -422,8 +487,16 @@ export function WorkspacePage({
                   </p>
                   <button
                     type="button"
-                    disabled={isUploading || !canUploadDocument}
-                    onClick={() => fileInputRef.current?.click()}
+                    disabled={
+                      Boolean(user) && (isUploading || !canUploadDocument)
+                    }
+                    onClick={() => {
+                      if (!user) {
+                        setLoginModalOpen(true);
+                        return;
+                      }
+                      fileInputRef.current?.click();
+                    }}
                     className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[var(--bg-invert)] px-4 py-2 text-xs font-medium text-[var(--text-invert)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isUploading ? (
@@ -431,7 +504,9 @@ export function WorkspacePage({
                     ) : (
                       <ArrowUpFromLine className="h-3.5 w-3.5" />
                     )}
-                    <span>{isUploading ? "Uploading..." : "Upload PDF or DOCX"}</span>
+                    <span>
+                      {isUploading ? "Uploading..." : "Upload PDF or DOCX"}
+                    </span>
                   </button>
                 </motion.div>
               ) : (
@@ -518,13 +593,24 @@ export function WorkspacePage({
 
                 <button
                   type="button"
-                  disabled={!canUploadDocument || isUploading || isAsking}
-                  onClick={() => fileInputRef.current?.click()}
+                  disabled={
+                    Boolean(user) &&
+                    (!canUploadDocument || isUploading || isAsking)
+                  }
+                  onClick={() => {
+                    if (!user) {
+                      setLoginModalOpen(true);
+                      return;
+                    }
+                    fileInputRef.current?.click();
+                  }}
                   aria-label="Upload document"
                   title={
-                    canUploadDocument
-                      ? "Upload PDF or DOCX"
-                      : "1 document per chat — click New chat to upload another"
+                    !user
+                      ? "Sign in to upload PDF or DOCX"
+                      : canUploadDocument
+                        ? "Upload PDF or DOCX"
+                        : "1 document per chat — click New chat to upload another"
                   }
                   className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
                 >
@@ -539,27 +625,51 @@ export function WorkspacePage({
                   ref={textareaRef}
                   rows={1}
                   value={query}
-                  disabled={!activeDocument || isAsking}
-                  onChange={(e) => setQuery(e.target.value)}
+                  readOnly={!user}
+                  disabled={Boolean(user) && (!activeDocument || isAsking)}
+                  onClick={() => {
+                    if (!user) {
+                      setLoginModalOpen(true);
+                    }
+                  }}
+                  onChange={(e) => {
+                    if (!user) {
+                      setLoginModalOpen(true);
+                      return;
+                    }
+                    setQuery(e.target.value);
+                  }}
                   onKeyDown={(e) => {
+                    if (!user) {
+                      e.preventDefault();
+                      setLoginModalOpen(true);
+                      return;
+                    }
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       void submitQuery(query);
                     }
                   }}
                   placeholder={
-                    activeDocument
-                      ? `Ask about ${activeDocument.filename}...`
-                      : activeConversationId
-                        ? "Document deleted — start a new chat to upload another..."
-                        : "Upload a document first..."
+                    !user
+                      ? "Sign in and upload a document to start chatting..."
+                      : activeDocument
+                        ? `Ask about ${activeDocument.filename}...`
+                        : activeConversationId
+                          ? "Document deleted — start a new chat to upload another..."
+                          : "Upload a document first..."
                   }
-                  className="max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-sm leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  className={`max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-sm leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                    !user ? "cursor-pointer" : ""
+                  }`}
                 />
 
                 <motion.button
                   type="submit"
-                  disabled={!activeDocument || !query.trim() || isAsking}
+                  disabled={
+                    Boolean(user) &&
+                    (!activeDocument || !query.trim() || isAsking)
+                  }
                   whileTap={{ scale: 0.94 }}
                   aria-label="Send question"
                   className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-invert)] text-[var(--text-invert)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
@@ -580,6 +690,13 @@ export function WorkspacePage({
           </div>
         </main>
       </div>
+
+      <LoginModal
+        isOpen={loginModalOpen && !user}
+        onClose={() => setLoginModalOpen(false)}
+        onLogin={onLogin}
+        onError={onError}
+      />
     </div>
   );
 }

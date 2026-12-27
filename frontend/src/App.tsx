@@ -3,7 +3,6 @@ import { useCallback, useState } from "react";
 import { ErrorToast, type ErrorNotification } from "./components/ErrorToast";
 import { useAuth } from "./hooks/useAuth";
 import { useTheme } from "./hooks/useTheme";
-import { LoginPage } from "./pages/LoginPage";
 import { WorkspacePage } from "./pages/WorkspacePage";
 
 export function App() {
@@ -23,22 +22,14 @@ export function App() {
   return (
     <>
       <ErrorToast error={errorNotification} onDismiss={dismissError} />
-      {!user ? (
-        <LoginPage
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onLogin={signIn}
-          onError={showError}
-        />
-      ) : (
-        <WorkspacePage
-          user={user}
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          onLogout={() => void signOut()}
-          onError={showError}
-        />
-      )}
+      <WorkspacePage
+        user={user}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onLogin={signIn}
+        onLogout={() => void signOut()}
+        onError={showError}
+      />
     </>
   );
 }

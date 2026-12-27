@@ -1,4 +1,4 @@
-import { LogOut, PanelLeft } from "lucide-react";
+import { LogIn, LogOut, PanelLeft } from "lucide-react";
 import { motion } from "motion/react";
 
 import type { Theme } from "../hooks/useTheme";
@@ -7,10 +7,11 @@ import { BrandLogo } from "./BrandLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
 interface TopBarProps {
-  user: LoginData;
+  user: LoginData | null;
   theme: Theme;
   onToggleTheme: () => void;
   onToggleSidebar: () => void;
+  onOpenLogin: () => void;
   onLogout: () => void;
 }
 
@@ -19,6 +20,7 @@ export function TopBar({
   theme,
   onToggleTheme,
   onToggleSidebar,
+  onOpenLogin,
   onLogout,
 }: TopBarProps) {
   return (
@@ -42,21 +44,37 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-2.5">
-        <div className="hidden items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 py-1.5 sm:flex">
-          <span className="text-xs text-[var(--text-secondary)]">{user.email}</span>
-        </div>
+        {user && (
+          <div className="hidden items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 py-1.5 sm:flex">
+            <span className="text-xs text-[var(--text-secondary)]">
+              {user.email}
+            </span>
+          </div>
+        )}
 
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
 
-        <motion.button
-          type="button"
-          onClick={onLogout}
-          whileTap={{ scale: 0.96 }}
-          className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-        >
-          <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden sm:inline">Sign out</span>
-        </motion.button>
+        {user ? (
+          <motion.button
+            type="button"
+            onClick={onLogout}
+            whileTap={{ scale: 0.96 }}
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          >
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span className="hidden sm:inline">Sign out</span>
+          </motion.button>
+        ) : (
+          <motion.button
+            type="button"
+            onClick={onOpenLogin}
+            whileTap={{ scale: 0.96 }}
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--bg-invert)] px-3 text-xs font-medium text-[var(--text-invert)] transition-opacity hover:opacity-90"
+          >
+            <LogIn className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Sign in</span>
+          </motion.button>
+        )}
       </div>
     </header>
   );

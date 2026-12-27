@@ -18,6 +18,24 @@ export function setUnauthorizedListener(listener: (() => void) | null) {
   unauthorizedListener = listener;
 }
 
+export async function throwApiError(
+  response: Response,
+  path: string
+): Promise<never> {
+  const payload = await response.json().catch(() => null);
+
+  if (response.status === 401 && path !== "/api/auth/login") {
+    unauthorizedListener?.();
+  }
+
+  const err = payload as Partial<ErrorResponse> | null;
+  throw new ApiError(
+    err?.message || `Request failed with status ${response.status}`,
+    err?.status_code ?? response.status,
+    err?.error_code ?? "REQUEST_ERROR"
+  );
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -34,20 +52,9 @@ export async function apiRequest<T>(
     credentials: "include",
   });
 
-  const payload = await response.json().catch(() => null);
-
   if (!response.ok) {
-    if (response.status === 401 && path !== "/api/auth/login") {
-      unauthorizedListener?.();
-    }
-
-    const err = payload as Partial<ErrorResponse> | null;
-    throw new ApiError(
-      err?.message || `Request failed with status ${response.status}`,
-      err?.status_code ?? response.status,
-      err?.error_code ?? "REQUEST_ERROR"
-    );
+    return throwApiError(response, path);
   }
 
-  return payload as T;
+  return (await response.json().catch(() => null)) as T;
 }
