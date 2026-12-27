@@ -63,7 +63,7 @@ def get_user_document(document_id: UUID, user_id: str) -> dict | None:
     with connection() as conn:
         return conn.execute(
             """
-            SELECT id, storage_path, chunk_count, status
+            SELECT id, filename, storage_path, chunk_count, status
             FROM documents
             WHERE id = %s AND user_id = %s AND status != 'retired'
             """,

@@ -18,6 +18,8 @@ from app.db.document_repo import (
 from app.schemas.document import (
     DocumentData,
     DocumentDeleteResponse,
+    DocumentDownloadData,
+    DocumentDownloadResponse,
     DocumentListResponse,
     DocumentUploadResponse,
 )
@@ -167,3 +169,46 @@ def delete_document(
         message="Document deleted successfully.",
     )
 
+@router.get(
+    "/api/documents/{document_id}/download",
+    response_model=DocumentDownloadResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get a short-lived signed URL for a document",
+)
+def download_document(
+    document_id: UUID,
+    http_request: Request,
+    download: bool = False,
+) -> DocumentDownloadResponse:
+    """Verify document ownership and return a short-lived Supabase signed URL."""
+    user_id = http_request.state.user_id
+    document = get_user_document(document_id=document_id, user_id=user_id)
+    if not document or document["status"] != "ready":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found.",
+        )
+
+    settings = get_settings()
+    supabase = get_supabase_client()
+    expires_in = 60
+    options = {"download": document["filename"]} if download else None
+
+    signed = supabase.storage.from_(settings.supabase_bucket_name).create_signed_url(
+        path=document["storage_path"],
+        expires_in=expires_in,
+        options=options,
+    )
+    signed_url = signed.get("signedURL") or signed.get("signedUrl")
+    if not signed_url:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to generate download URL.",
+        )
+
+    logger.info("Signed URL generated doc=%s user=%s download=%s", document_id, user_id, download)
+    return DocumentDownloadResponse(
+        success=True,
+        message="Download URL generated successfully.",
+        data=DocumentDownloadData(url=signed_url, expires_in=expires_in),
+    )

@@ -682,8 +682,7 @@ export function WorkspacePage({
                 </motion.button>
               </div>
 
-              <div className="flex items-center justify-between px-3 text-[11px] text-[var(--text-muted)] font-mono-tech">
-                <span>Enter to send · Shift+Enter for newline</span>
+              <div className="flex items-center justify-end px-3 text-[11px] text-[var(--text-muted)] font-mono-tech">
                 <span>{query.length}/2000</span>
               </div>
             </form>

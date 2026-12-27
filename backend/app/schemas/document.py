@@ -28,3 +28,14 @@ class DocumentListResponse(BaseModel):
 class DocumentDeleteResponse(BaseModel):
     success: bool
     message: str
+
+
+class DocumentDownloadData(BaseModel):
+    url: str
+    expires_in: int
+
+
+class DocumentDownloadResponse(BaseModel):
+    success: bool
+    message: str
+    data: DocumentDownloadData

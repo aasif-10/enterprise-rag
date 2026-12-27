@@ -96,47 +96,42 @@ export function LoginModal({
             </button>
 
             <div className="mb-5 flex items-center gap-3 pr-8">
-              <BrandLogo className="h-9 w-9" />
-              <div>
-                <h2
-                  id="login-modal-title"
-                  className="text-base font-semibold tracking-tight text-[var(--text-primary)]"
-                >
-                  Sign in to Quarry
-                </h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Sign in to upload documents and ask questions
-                </p>
-              </div>
+              <BrandLogo className="h-8 w-8" />
+              <h2
+                id="login-modal-title"
+                className="text-base font-semibold tracking-tight text-[var(--text-primary)]"
+              >
+                Sign in to Quarry
+              </h2>
             </div>
 
-            <div className="mb-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="mb-5 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   <KeyRound className="h-3 w-3" />
-                  <span>Demo Credentials</span>
+                  <span>Demo Account</span>
                 </div>
                 <button
                   type="button"
                   onClick={fillDemoCredentials}
-                  className="cursor-pointer rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+                  className="cursor-pointer rounded-md bg-[var(--bg-invert)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-invert)] transition-opacity hover:opacity-90"
                 >
-                  Auto-fill
+                  Use demo
                 </button>
               </div>
-              <div className="mt-2 space-y-1 text-xs font-mono-tech">
-                <p className="text-[var(--text-secondary)]">
-                  Email:{" "}
-                  <span className="select-all text-[var(--text-primary)]">
+              <div className="divide-y divide-[var(--border-subtle)] text-xs">
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                  <span className="text-[var(--text-muted)]">Email</span>
+                  <code className="select-all text-[var(--text-primary)] font-mono-tech">
                     {DEMO_EMAIL}
-                  </span>
-                </p>
-                <p className="text-[var(--text-secondary)]">
-                  Password:{" "}
-                  <span className="select-all text-[var(--text-primary)]">
+                  </code>
+                </div>
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                  <span className="text-[var(--text-muted)]">Password</span>
+                  <code className="select-all text-[var(--text-primary)] font-mono-tech">
                     {DEMO_PASSWORD}
-                  </span>
-                </p>
+                  </code>
+                </div>
               </div>
             </div>
 
