@@ -116,7 +116,7 @@ export function LoginModal({
                   onClick={fillDemoCredentials}
                   className="cursor-pointer rounded-md bg-[var(--bg-invert)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-invert)] transition-opacity hover:opacity-90"
                 >
-                  Use demo
+                  Auto-fill
                 </button>
               </div>
               <div className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -195,7 +195,10 @@ export function LoginModal({
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-[var(--bg-invert)] px-4 py-2.5 text-sm font-medium text-[var(--text-invert)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                    <span>Signing in...</span>
+                  </>
                 ) : (
                   <>
                     <span>Continue</span>

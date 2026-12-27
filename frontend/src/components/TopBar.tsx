@@ -1,4 +1,4 @@
-import { LogIn, LogOut, PanelLeft } from "lucide-react";
+import { Loader2, LogIn, LogOut, PanelLeft } from "lucide-react";
 import { motion } from "motion/react";
 
 import type { Theme } from "../hooks/useTheme";
@@ -9,6 +9,7 @@ import { ThemeToggle } from "./ThemeToggle";
 interface TopBarProps {
   user: LoginData | null;
   theme: Theme;
+  isSigningOut?: boolean;
   onToggleTheme: () => void;
   onToggleSidebar: () => void;
   onOpenLogin: () => void;
@@ -18,6 +19,7 @@ interface TopBarProps {
 export function TopBar({
   user,
   theme,
+  isSigningOut = false,
   onToggleTheme,
   onToggleSidebar,
   onOpenLogin,
@@ -57,12 +59,22 @@ export function TopBar({
         {user ? (
           <motion.button
             type="button"
+            disabled={isSigningOut}
             onClick={onLogout}
             whileTap={{ scale: 0.96 }}
-            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Sign out</span>
+            {isSigningOut ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Signing out...</span>
+              </>
+            ) : (
+              <>
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Sign out</span>
+              </>
+            )}
           </motion.button>
         ) : (
           <motion.button

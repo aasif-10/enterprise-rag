@@ -27,7 +27,7 @@ export function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onLogin={signIn}
-        onLogout={() => void signOut()}
+        onLogout={signOut}
         onError={showError}
       />
     </>

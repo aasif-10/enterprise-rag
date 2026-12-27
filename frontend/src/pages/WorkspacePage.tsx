@@ -43,7 +43,7 @@ interface WorkspacePageProps {
   theme: Theme;
   onToggleTheme: () => void;
   onLogin: (credentials: LoginRequest) => Promise<LoginData>;
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
   onError: (message: string) => void;
 }
 
@@ -83,6 +83,7 @@ export function WorkspacePage({
   const [pendingQuery, setPendingQuery] = useState<string | null>(null);
   const [streamingTurn, setStreamingTurn] = useState<ChatTurn | null>(null);
   const [isAsking, setIsAsking] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
@@ -430,6 +431,15 @@ export function WorkspacePage({
     }
   };
 
+  const handleLogout = async () => {
+    setIsSigningOut(true);
+    try {
+      await onLogout();
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
   const handleFormSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -458,10 +468,11 @@ export function WorkspacePage({
         <TopBar
           user={user}
           theme={theme}
+          isSigningOut={isSigningOut}
           onToggleTheme={onToggleTheme}
           onToggleSidebar={() => setMobileSidebarOpen((v) => !v)}
           onOpenLogin={() => setLoginModalOpen(true)}
-          onLogout={onLogout}
+          onLogout={() => void handleLogout()}
         />
 
         <main className="relative flex min-h-0 flex-1 flex-col">
