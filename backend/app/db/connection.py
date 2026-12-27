@@ -26,6 +26,7 @@ def init_pool() -> ConnectionPool:
             timeout=10.0,
             max_idle=300,
             max_lifetime=1800,
+            check=ConnectionPool.check_connection,
             kwargs={"row_factory": dict_row, "connect_timeout": 10},
             open=True,
         )

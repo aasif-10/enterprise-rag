@@ -2,6 +2,8 @@ from functools import lru_cache
 
 from fastapi import HTTPException, Request, status
 from redis import Redis
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from app.core.settings import get_settings
 
@@ -10,7 +12,14 @@ from app.core.settings import get_settings
 def get_rate_limit_redis() -> Redis:
     """Create and cache the Redis client used for rate limiting."""
     settings = get_settings()
-    return Redis.from_url(settings.redis_url, decode_responses=True)
+    return Redis.from_url(
+        settings.redis_url,
+        decode_responses=True,
+        health_check_interval=30,
+        socket_keepalive=True,
+        retry_on_timeout=True,
+        retry_on_error=[RedisConnectionError, RedisTimeoutError],
+    )
 
 
 def rate_limit(max_requests: int, window_seconds: int):

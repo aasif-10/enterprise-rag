@@ -1,6 +1,6 @@
 # Quarry — Production RAG Pipeline
 
-**Quarry** is a full-stack Retrieval-Augmented Generation (RAG) web application for uploading PDF and DOCX documents, indexing them with hybrid dense + sparse search, reranking retrieved passages, caching semantically similar queries, and answering questions with page-level source citations.
+**Quarry** is a full-stack Retrieval-Augmented Generation (RAG) web application for uploading PDF and DOCX documents, indexing them with hybrid dense + sparse search, reranking retrieved passages, caching semantically similar queries, and streaming grounded answers with page-level source citations via Server-Sent Events (SSE).
 
 ---
 
@@ -13,11 +13,11 @@ flowchart LR
     User["Browser User"] --> Vercel["Frontend SPA\nReact 19 + Vite (Vercel)"]
     Vercel -->|"/api/* & /health rewrite proxy"| API["FastAPI Backend\nUvicorn (Render)"]
 
-    subgraph Auth_And_State["Auth & Persistence"]
+    subgraph Auth_And_State["Auth, Rate Limiting & Persistence"]
         API --> Auth["JWT Auth Middleware\n(HTTP-only Cookie)"]
-        API --> PG[("Neon PostgreSQL\ndocuments / conversations / chat_messages")]
-        API --> Supa[("Supabase Storage\nRaw PDF & DOCX")]
-        API --> Redis[("Redis Cloud (RediSearch)\nSemantic Cache")]
+        API --> PG[("Neon PostgreSQL\npsycopg_pool (1-5 conns)\ndocuments / conversations / chat_messages")]
+        API --> Supa[("Supabase Storage\nRaw PDF & DOCX + 60s Signed URLs")]
+        API --> Redis[("Redis Cloud (RediSearch)\nSemantic Cache & Rate Limits")]
     end
 
     subgraph Retrieval_And_LLM["AI & Retrieval Pipeline"]
@@ -26,13 +26,13 @@ flowchart LR
         Embed --> Pinecone[("Pinecone Serverless\ndotproduct Hybrid Index")]
         BM25 --> Pinecone
         Pinecone --> Rerank["Cohere Rerank v5.0 Fast\n(5 -> 3 chunks)"]
-        Rerank --> Groq["Groq Chat LLM\n(openai/gpt-oss-120b)"]
+        Rerank -->|"SSE token stream"| Groq["Groq Chat LLM\n(openai/gpt-oss-120b)"]
     end
 
     API -.->|"OpenTelemetry spans"| Rius["Glassflow Rius\nObservability"]
 ```
 
-### Document Ingestion & Query Flow
+### Document Ingestion & Streaming Query Flow
 
 ```mermaid
 sequenceDiagram
@@ -42,13 +42,13 @@ sequenceDiagram
     participant Supa as Supabase Storage
     participant PG as Neon Postgres
     participant PC as Pinecone (Hybrid + Inference)
-    participant Redis as Redis Semantic Cache
+    participant Redis as Redis Cloud
     participant Cohere as Cohere Rerank
     participant Groq as Groq LLM
 
     Note over U,PC: 1. Document Upload & Indexing (POST /api/upload)
-    U->>FE: Upload PDF / DOCX
-    FE->>API: POST /api/upload
+    U->>FE: Upload PDF / DOCX (or 1-click sample PDF)
+    FE->>API: POST /api/upload (rate-limited)
     API->>API: Validate size (<=10 MB), magic bytes, extractable text
     API->>PG: Insert document (status='processing')
     API->>Supa: Store raw file under user_id/doc_id.ext
@@ -57,31 +57,37 @@ sequenceDiagram
     API->>PG: Update document (status='ready', chunk_count)
     API-->>FE: Document ready
 
-    Note over U,Groq: 2. Question Answering (POST /api/ask)
+    Note over U,Groq: 2. Streaming Question Answering (POST /api/stream)
     U->>FE: Ask question
-    FE->>API: POST /api/ask (user_query, document_id, conversation_id?)
+    FE->>API: POST /api/stream (user_query, document_id, conversation_id?)
     API->>PG: Verify ownership & load recent chat_history
     API->>Redis: Semantic lookup (scope: rag-v1|user_id|document_id)
     alt Cache hit
         Redis-->>API: Cached answer + sources
+        API-->>FE: SSE sources + token + done
     else Cache miss
         API->>PC: Hybrid retrieve (top_k=5, alpha=0.7, filter=document_id)
         API->>Cohere: Rerank 5 -> top 3 chunks (rerank-v5.0-fast)
-        API->>Groq: Generate grounded answer with chat_history
+        API-->>FE: SSE event: sources
+        Groq-->>API: Stream generated tokens
+        API-->>FE: SSE event: token (live chunks)
         API->>Redis: Store answer & sources (ttl=3600s, threshold=0.10)
+        API->>PG: Save conversation & chat_messages turn
+        API-->>FE: SSE event: done (conversation_id, created_at)
     end
-    API->>PG: Save conversation & chat_messages turn
-    API-->>FE: Answer + cited page snippets
 ```
 
 ---
 
 ## Features
 
-- **1-Document-per-Chat Workspace:** Upload a PDF or DOCX directly from the chat composer pill, inspect page-level source citations, and manage multiple conversations from the sidebar.
-- **Upload Validation & Lifecycle:** Enforces a 10 MB cap, magic-byte/archive checks, encryption checks, non-empty text verification, and full cleanup (`DELETE /api/documents/{document_id}` removes Pinecone vectors by metadata filter, deletes the Supabase object, and retires the Postgres record).
+- **Root Workspace + Sample Demo:** Opens directly into the chat workspace, prompts authentication via a clean `LoginModal` (with visible demo credentials + `Auto-fill`) when uploading or querying, and provides a one-click **Try sample** / download card for `Northstar_Labs_Comprehensive_Company_Handbook.pdf`.
+- **1-Document-per-Chat & Signed Previews:** Upload a PDF or DOCX directly from the chat composer pill, inspect page-level source citations, preview inline or download originals via 60-second Supabase signed URLs (`GET /api/documents/{document_id}/download`), and switch or delete conversations from the sidebar.
+- **SSE Token Streaming:** `POST /api/stream` streams retrieved source citations first, then live Groq LLM tokens (`text/event-stream`), followed by a `done` metadata event once persisted.
+- **Upload Validation & Lifecycle:** Enforces a 10 MB cap, magic-byte/archive checks, encryption checks, non-empty text verification, and full cleanup (`DELETE /api/documents/{document_id}` deletes Pinecone vectors by metadata filter, deletes the Supabase object, and retires the Postgres record).
 - **Hybrid Search + Reranking:** Combines dense semantic vectors (`multilingual-e5-large`, weight `0.7`) with BM25 sparse vectors (`0.3`), then reranks the top 5 candidates down to 3 with Cohere `rerank-v5.0-fast`.
 - **Semantic Response Cache:** Stores and matches closely phrased questions per user and document in Redis Cloud (`RedisSemanticCache`, cosine distance threshold `0.10`, 1-hour TTL) while still persisting every turn to Postgres.
+- **Connection Pooling & Rate Limiting:** Reuses Neon PostgreSQL connections via `psycopg_pool` (`min_size=1`, `max_size=5`) and enforces Redis fixed-window rate limits on auth login, uploads, streaming queries, and document downloads.
 - **Multi-Turn Memory & Isolation:** Loads prior conversation turns into `MessagesPlaceholder` and isolates all vectors, files, cache keys, and SQL queries by `user_id`.
 - **Observability:** Structured backend logging plus `@trace` spans exported via `glassflow-rius`.
 
@@ -95,7 +101,7 @@ sequenceDiagram
 | **Backend API** | Python 3.13, FastAPI, Uvicorn, Pydantic / `pydantic-settings`, PyJWT |
 | **RAG & AI** | LangChain (`langchain-core`, `langchain-community`, `langchain-groq`, `langchain-text-splitters`, `langchain-redis`), Groq (`openai/gpt-oss-120b`), Pinecone Inference (`multilingual-e5-large`), `pinecone-text` (`BM25Encoder`), Cohere (`rerank-v5.0-fast`) |
 | **Parsing** | `pypdf`, `python-docx` |
-| **Databases & Storage** | Neon PostgreSQL (`psycopg[binary]`), Pinecone Serverless (`pinecone>=8.0.0,<9.0.0`), Supabase Storage (`supabase`), Redis Cloud with Search & Query (`RediSearch`) |
+| **Databases & Storage** | Neon PostgreSQL (`psycopg[binary]`, `psycopg_pool`), Pinecone Serverless (`pinecone>=8.0.0,<9.0.0`), Supabase Storage (`supabase`), Redis Cloud (`redis` + `RediSearch`) |
 | **Observability** | Python `logging`, `glassflow-rius` |
 | **Hosting** | Vercel (Frontend + `/api/*` rewrite proxy), Render (Backend) |
 
@@ -112,12 +118,13 @@ sequenceDiagram
 │       ├── main.py                     # FastAPI app, lifespan, CORS, middleware & exception handlers
 │       ├── api/routes/
 │       │   ├── auth.py                 # POST /api/auth/login, /api/auth/logout
-│       │   ├── chat.py                 # POST /api/ask, conversations list/messages/delete
-│       │   ├── documents.py            # POST /api/upload, GET /api/documents, DELETE /api/documents/{id}
-│       │   └── health.py               # GET /health
+│       │   ├── documents.py            # Upload, list, signed download/preview, delete
+│       │   ├── health.py               # GET / HEAD /health
+│       │   ├── stream_chat.py          # POST /api/stream (SSE) + conversation CRUD
+│       │   └── chat.py                 # Unmounted legacy non-streaming /api/ask reference
 │       ├── clients/                    # Cached clients: embedding, llm, pinecone, reranker, supabase
-│       ├── core/                       # settings.py, logging.py, observability.py, exceptions.py
-│       ├── db/                         # schema.sql, connection.py, document_repo.py, chat_repo.py
+│       ├── core/                       # settings.py, logging.py, observability.py, exceptions.py, rate_limiter.py
+│       ├── db/                         # schema.sql, connection.py (psycopg_pool), document_repo.py, chat_repo.py
 │       ├── middleware/                 # JWT session cookie verification (auth_middleware.py)
 │       ├── rag/                        # parser.py, chunker.py, hybrid_retriever.py, reranker.py, pipeline.py
 │       ├── schemas/                    # Pydantic request/response models
@@ -126,11 +133,12 @@ sequenceDiagram
 └── frontend/
     ├── vercel.json                     # Production rewrites (/api/* -> Render backend)
     ├── vite.config.ts                  # Dev proxy (/api & /health -> localhost:8000)
+    ├── public/samples/                 # Sample handbook PDF for one-click interviewer demo
     └── src/
         ├── api/                        # Typed fetch wrappers (client.ts, auth.ts, documents.ts, chat.ts)
-        ├── components/                 # DocumentSidebar, ChatMessage, CitationCard, MarkdownContent, TopBar, etc.
+        ├── components/                 # DocumentSidebar, ChatMessage, CitationCard, LoginModal, MarkdownContent, TopBar, etc.
         ├── hooks/                      # useAuth, useTheme
-        ├── pages/                      # LoginPage, WorkspacePage
+        ├── pages/                      # WorkspacePage
         └── types/api.ts
 ```
 
@@ -138,18 +146,19 @@ sequenceDiagram
 
 ## API Endpoints
 
-| Method | Path | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Public | Service liveness check (`{"status": "ok"}`) |
-| `POST` | `/api/auth/login` | Public | Validate demo credentials and set HTTP-only JWT `token` cookie |
-| `POST` | `/api/auth/logout` | Public | Clear the `token` cookie unconditionally |
-| `POST` | `/api/upload` | Cookie | Validate, store in Supabase, parse, chunk, and index a PDF/DOCX |
-| `GET` | `/api/documents` | Cookie | List `ready` documents for the authenticated user |
-| `DELETE` | `/api/documents/{document_id}` | Cookie | Delete Pinecone vectors, remove Supabase file, and retire DB record |
-| `POST` | `/api/ask` | Cookie | Answer a question using semantic cache + hybrid RAG + Cohere reranking |
-| `GET` | `/api/conversations` | Cookie | List user conversations ordered by recent activity |
-| `GET` | `/api/conversations/{conversation_id}/messages` | Cookie | Return chronological chat turns for a conversation |
-| `DELETE` | `/api/conversations/{conversation_id}` | Cookie | Delete a conversation and cascade-delete its messages |
+| Method | Path | Auth | Rate Limit | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET`, `HEAD` | `/health` | Public | — | Service liveness check (`{"status": "ok"}`) for Render & uptime monitors |
+| `POST` | `/api/auth/login` | Public | `5 / 60s` | Validate demo credentials and set HTTP-only JWT `token` cookie |
+| `POST` | `/api/auth/logout` | Public | — | Clear the `token` cookie unconditionally |
+| `POST` | `/api/upload` | Cookie | `10 / 3600s` | Validate, store in Supabase, parse, chunk, and index a PDF/DOCX |
+| `GET` | `/api/documents` | Cookie | — | List `ready` documents for the authenticated user |
+| `GET` | `/api/documents/{document_id}/download` | Cookie | `30 / 60s` | Return a 60-second Supabase signed URL (`?download=true` for attachment) |
+| `DELETE` | `/api/documents/{document_id}` | Cookie | — | Delete Pinecone vectors, remove Supabase file, and retire DB record |
+| `POST` | `/api/stream` | Cookie | `20 / 60s` | Stream `sources`, live Groq `token`s, and `done` metadata via SSE |
+| `GET` | `/api/conversations` | Cookie | — | List user conversations ordered by recent activity |
+| `GET` | `/api/conversations/{conversation_id}/messages` | Cookie | — | Return chronological chat turns for a conversation |
+| `DELETE` | `/api/conversations/{conversation_id}` | Cookie | — | Delete a conversation and cascade-delete its messages |
 
 ---
 
@@ -266,4 +275,10 @@ Open `http://localhost:5173`. Vite proxies `/api/*` and `/health` to `http://loc
    `DELETE /api/documents/{document_id}` deletes chunk vectors in Pinecone (`filter={"document_id": {"$eq": str(document_id)}}` inside `namespace=user_id`), removes the raw file from Supabase Storage, and sets `status = 'retired'` in PostgreSQL instead of hard-deleting the row — preventing future retrieval while preserving filename context in existing conversations.
 
 6. **Lazy Client Initialization:**
-   External service clients (Pinecone, Pinecone Inference, Groq, Cohere, Supabase, and `RedisSemanticCache`) initialize lazily inside helper functions (cached with `@lru_cache(maxsize=1)` for shared clients) rather than at module import time, keeping startup fast and tests easy to mock.
+   External service clients (Pinecone, Pinecone Inference, Groq, Cohere, Supabase, and `RedisSemanticCache`) initialize lazily inside helper functions (cached with `@lru_cache(maxsize=1)` for shared clients) rather than at module import time, keeping startup fast and decoupling imports from live credentials.
+
+7. **SSE Streaming & Short-Lived Signed Document URLs:**
+   `/api/stream` yields `sources` immediately after Cohere reranking and streams Groq tokens as `text/event-stream` (`Cache-Control: no-cache`, `X-Accel-Buffering: no`) before persisting the completed turn and caching it in Redis. Uploaded documents stay private in Supabase Storage and are previewed/downloaded via 60-second signed URLs (`GET /api/documents/{document_id}/download`).
+
+8. **PostgreSQL Connection Pooling & Redis Rate Limiting:**
+   `psycopg_pool.ConnectionPool` (`min_size=1`, `max_size=5`, initialized and closed cleanly in FastAPI `lifespan`) avoids per-request TLS handshake overhead to Neon Postgres, while Redis fixed-window `rate_limit` dependencies protect login, upload, streaming query, and download endpoints from abuse.

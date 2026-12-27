@@ -174,6 +174,7 @@ def delete_document(
     response_model=DocumentDownloadResponse,
     status_code=status.HTTP_200_OK,
     summary="Get a short-lived signed URL for a document",
+    dependencies=[Depends(rate_limit(30, 60))],
 )
 def download_document(
     document_id: UUID,
