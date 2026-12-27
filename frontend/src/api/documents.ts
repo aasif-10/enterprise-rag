@@ -1,5 +1,6 @@
 import type {
   DocumentDeleteResponse,
+  DocumentDownloadResponse,
   DocumentListResponse,
   DocumentUploadResponse,
 } from "../types/api";
@@ -17,6 +18,16 @@ export function uploadDocument(file: File): Promise<DocumentUploadResponse> {
     method: "POST",
     body: formData,
   });
+}
+
+export function getDocumentDownloadUrl(
+  documentId: string,
+  download = false
+): Promise<DocumentDownloadResponse> {
+  const suffix = download ? "?download=true" : "";
+  return apiRequest<DocumentDownloadResponse>(
+    `/api/documents/${documentId}/download${suffix}`
+  );
 }
 
 export function deleteDocument(

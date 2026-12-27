@@ -2,6 +2,7 @@ import {
   ArrowUp,
   ArrowUpFromLine,
   ArrowUpRight,
+  Download,
   FileText,
   FileUp,
   Loader2,
@@ -19,6 +20,7 @@ import {
 import { ApiError } from "../api/client";
 import {
   deleteDocument,
+  getDocumentDownloadUrl,
   listDocuments,
   uploadDocument,
 } from "../api/documents";
@@ -72,6 +74,9 @@ export function WorkspacePage({
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(Boolean(user));
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [docUrlAction, setDocUrlAction] = useState<"preview" | "download" | null>(
+    null
+  );
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
   const [deletingConvId, setDeletingConvId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -212,6 +217,49 @@ export function WorkspacePage({
       );
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleOpenDocument = async (
+    document: DocumentData,
+    download: boolean
+  ) => {
+    const mode = download ? "download" : "preview";
+    setDocUrlAction(mode);
+    const previewTab = !download ? window.open("", "_blank") : null;
+    if (previewTab) {
+      previewTab.opener = null;
+    }
+
+    try {
+      const response = await getDocumentDownloadUrl(
+        document.document_id,
+        download
+      );
+      const signedUrl = response.data.url;
+
+      if (download) {
+        const link = window.document.createElement("a");
+        link.href = signedUrl;
+        link.download = document.filename;
+        link.rel = "noopener noreferrer";
+        window.document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } else if (previewTab) {
+        previewTab.location.href = signedUrl;
+      } else {
+        window.open(signedUrl, "_blank", "noopener,noreferrer");
+      }
+    } catch (err) {
+      previewTab?.close();
+      onError(
+        err instanceof ApiError
+          ? err.message
+          : `Failed to ${mode} document.`
+      );
+    } finally {
+      setDocUrlAction(null);
     }
   };
 
@@ -546,14 +594,52 @@ export function WorkspacePage({
               {activeDocument && (
                 <div className="flex items-center justify-start px-2">
                   <div className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1 pr-2 pl-3 text-[11px] text-[var(--text-primary)] font-mono-tech shadow-sm">
-                    <FileText className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-                    <span className="max-w-[240px] truncate">
-                      {activeDocument.filename}
-                    </span>
                     <button
                       type="button"
                       disabled={
-                        deletingDocId === activeDocument.document_id || isAsking
+                        docUrlAction !== null ||
+                        deletingDocId === activeDocument.document_id
+                      }
+                      onClick={() =>
+                        void handleOpenDocument(activeDocument, false)
+                      }
+                      title="Preview document"
+                      className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {docUrlAction === "preview" ? (
+                        <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--text-muted)]" />
+                      ) : (
+                        <FileText className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+                      )}
+                      <span className="max-w-[240px] truncate">
+                        {activeDocument.filename}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        docUrlAction !== null ||
+                        deletingDocId === activeDocument.document_id
+                      }
+                      onClick={() =>
+                        void handleOpenDocument(activeDocument, true)
+                      }
+                      aria-label={`Download ${activeDocument.filename}`}
+                      title="Download document"
+                      className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {docUrlAction === "download" ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Download className="h-3 w-3" strokeWidth={2} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={
+                        deletingDocId === activeDocument.document_id ||
+                        docUrlAction !== null ||
+                        isAsking
                       }
                       onClick={() =>
                         void handleDeleteDocument(activeDocument.document_id)

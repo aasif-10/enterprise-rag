@@ -58,6 +58,17 @@ export interface DocumentDeleteResponse {
   message: string;
 }
 
+export interface DocumentDownloadData {
+  url: string;
+  expires_in: number;
+}
+
+export interface DocumentDownloadResponse {
+  success: boolean;
+  message: string;
+  data: DocumentDownloadData;
+}
+
 export interface SourceCitation {
   document_id: string;
   file_name: string;
