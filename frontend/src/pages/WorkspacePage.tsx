@@ -47,6 +47,12 @@ interface WorkspacePageProps {
   onError: (message: string) => void;
 }
 
+const SAMPLE_DOCUMENT = {
+  title: "Northstar Labs Company Handbook",
+  filename: "Northstar_Labs_Comprehensive_Company_Handbook.pdf",
+  url: "/samples/Northstar_Labs_Comprehensive_Company_Handbook.pdf",
+};
+
 const STARTER_PROMPTS = [
   "Summarize the key points in this document",
   "List the main topics and key takeaways",
@@ -74,6 +80,7 @@ export function WorkspacePage({
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(Boolean(user));
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isLoadingSample, setIsLoadingSample] = useState(false);
   const [docUrlAction, setDocUrlAction] = useState<"preview" | "download" | null>(
     null
   );
@@ -218,6 +225,33 @@ export function WorkspacePage({
       );
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleUploadSample = async () => {
+    if (!user) {
+      setLoginModalOpen(true);
+      return;
+    }
+    if (!canUploadDocument || isUploading || isLoadingSample) return;
+
+    setIsLoadingSample(true);
+    try {
+      const res = await fetch(SAMPLE_DOCUMENT.url);
+      if (!res.ok) {
+        throw new Error("Failed to load sample PDF.");
+      }
+      const blob = await res.blob();
+      const file = new File([blob], SAMPLE_DOCUMENT.filename, {
+        type: "application/pdf",
+      });
+      await handleUpload(file);
+    } catch (err) {
+      onError(
+        err instanceof Error ? err.message : "Failed to load sample PDF."
+      );
+    } finally {
+      setIsLoadingSample(false);
     }
   };
 
@@ -547,7 +581,8 @@ export function WorkspacePage({
                   <button
                     type="button"
                     disabled={
-                      Boolean(user) && (isUploading || !canUploadDocument)
+                      Boolean(user) &&
+                      (isUploading || isLoadingSample || !canUploadDocument)
                     }
                     onClick={() => {
                       if (!user) {
@@ -567,6 +602,57 @@ export function WorkspacePage({
                       {isUploading ? "Uploading..." : "Upload PDF or DOCX"}
                     </span>
                   </button>
+
+                  <div className="mt-6 border-t border-[var(--border-subtle)] pt-5 text-left">
+                    <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      Sample Document
+                    </p>
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <FileText
+                          className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                          strokeWidth={1.6}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-[var(--text-primary)]">
+                            {SAMPLE_DOCUMENT.title}
+                          </p>
+                          <p className="truncate text-[11px] text-[var(--text-muted)] font-mono-tech">
+                            PDF · 572 KB
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <a
+                          href={SAMPLE_DOCUMENT.url}
+                          download={SAMPLE_DOCUMENT.filename}
+                          title="Download sample PDF"
+                          aria-label={`Download ${SAMPLE_DOCUMENT.title}`}
+                          className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                        >
+                          <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </a>
+                        <button
+                          type="button"
+                          disabled={
+                            Boolean(user) &&
+                            (isUploading ||
+                              isLoadingSample ||
+                              !canUploadDocument)
+                          }
+                          onClick={() => void handleUploadSample()}
+                          className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {isLoadingSample ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : null}
+                          <span>
+                            {isLoadingSample ? "Loading..." : "Try sample"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </motion.div>
               ) : (
                 <motion.div
