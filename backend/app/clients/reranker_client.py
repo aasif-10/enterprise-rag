@@ -9,4 +9,6 @@ from app.core.settings import get_settings
 def get_reranker_client() -> cohere.ClientV2:
     """Initialize and return the cached Cohere v2 client for reranking."""
     settings = get_settings()
+    if not settings.cohere_api_key:
+        raise RuntimeError("COHERE_API_KEY is not configured.")
     return cohere.ClientV2(api_key=settings.cohere_api_key)

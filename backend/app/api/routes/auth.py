@@ -22,6 +22,11 @@ router = APIRouter(tags=["auth"])
 def login(request: LoginRequest, response: Response) -> LoginResponse:
     """Authenticate demo user credentials and set an HTTP-only session cookie."""
     settings = get_settings()
+    if not (settings.demo_email and settings.demo_password and settings.demo_user_id):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Authentication settings are not configured.",
+        )
 
     valid_email = hmac.compare_digest(request.email, settings.demo_email)
     valid_password = hmac.compare_digest(request.password, settings.demo_password)

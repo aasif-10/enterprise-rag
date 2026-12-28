@@ -9,6 +9,7 @@ from app.db.connection import close_pool
 
 def main() -> None:
     """Start the RQ worker listening on the document-ingestion queue."""
+    os.environ.setdefault("APP_ROLE", "worker")
     setup_logging()
     queue = get_ingestion_queue()
     worker_cls = SimpleWorker if os.name == "nt" else Worker

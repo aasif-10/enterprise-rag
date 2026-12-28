@@ -28,7 +28,7 @@ async def auth_middleware(request: Request, call_next):
     raw_token = request.cookies.get("token")
     user_id = verify_session_token(raw_token) if raw_token else None
 
-    if not user_id or user_id != settings.demo_user_id:
+    if not settings.demo_user_id or not user_id or user_id != settings.demo_user_id:
         logger.warning(
             "Unauthorized request on %s %s",
             request.method,
