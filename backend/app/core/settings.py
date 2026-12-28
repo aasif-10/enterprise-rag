@@ -14,11 +14,8 @@ class WorkerSettings(BaseSettings):
         extra="ignore",
     )
 
-    environment: str
-
     pinecone_api_key: str
     pinecone_index_host: str
-    pinecone_ready_timeout: int = 180
     embedding_model: str
 
     supabase_project_url: str
@@ -27,11 +24,6 @@ class WorkerSettings(BaseSettings):
 
     database_url: str
     redis_url: str
-
-    rius_api_key: str = ""
-    rius_service_name: str = "quarry"
-    rius_disabled: bool = True
-    rius_capture_content: bool = False
 
 
 class Settings(WorkerSettings):

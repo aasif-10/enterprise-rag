@@ -5,7 +5,7 @@ from pinecone import Pinecone, ServerlessSpec
 from app.core.settings import get_settings
 
 
-def create_index(name: str = "production-rag-hybrid") -> str:
+def create_index(name: str = "production-rag-hybrid", timeout: int = 180) -> str:
     """
     Create a standard 1024-dim dense Pinecone index with dotproduct metric
     (required for hybrid search) if it does not already exist and return its host URL.
@@ -20,7 +20,7 @@ def create_index(name: str = "production-rag-hybrid") -> str:
             metric="dotproduct",
             vector_type="dense",
             spec=ServerlessSpec(cloud="aws", region="us-east-1"),
-            timeout=settings.pinecone_ready_timeout,
+            timeout=timeout,
         )
         return idx.host
 
