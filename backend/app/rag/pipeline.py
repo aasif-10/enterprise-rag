@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 
 from langchain_core.documents import Document
@@ -31,7 +32,8 @@ async def retrieve_chunks(
 ) -> list[Document]:
     """Retrieve relevant chunks for a document using hybrid dense and sparse search."""
     retriever = get_hybrid_retriever(namespace)
-    return await retriever.ainvoke(
+    return await asyncio.to_thread(
+        retriever.invoke,
         user_query,
         filter={"document_id": {"$eq": document_id}},
     )
