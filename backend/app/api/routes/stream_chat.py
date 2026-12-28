@@ -35,9 +35,9 @@ router = APIRouter(tags=["chat"])
     summary="Stream an answer about a document via SSE",
     dependencies=[Depends(rate_limit(20, 60))],
 )
-def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
+async def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
     """Stream retrieved sources, LLM tokens, and conversation metadata via SSE."""
-    check_status, chat_history = fetch_document_chat_context(
+    check_status, chat_history = await fetch_document_chat_context(
         document_id=request.document_id,
         user_id=http_request.state.user_id,
         conversation_id=request.conversation_id,
@@ -59,9 +59,9 @@ def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
         f"document_id={request.document_id}"
     )
 
-    def event_stream():
+    async def event_stream():
         try:
-            cache_result = get_cached_answer(request.user_query, cache_scope)
+            cache_result = await get_cached_answer(request.user_query, cache_scope)
 
             if cache_result:
                 answer = cache_result["answer"]
@@ -71,7 +71,7 @@ def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
             else:
                 sources = []
                 parts: list[str] = []
-                for item in stream_rag_pipeline(
+                async for item in stream_rag_pipeline(
                     user_query=request.user_query,
                     document_id=str(request.document_id),
                     namespace=http_request.state.user_id,
@@ -91,14 +91,14 @@ def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
                     and "i don't know based on the provided documents"
                     not in answer.lower()
                 ):
-                    store_cached_answer(
+                    await store_cached_answer(
                         request.user_query,
                         cache_scope,
                         answer,
                         sources,
                     )
 
-            saved = save_chat_turn(
+            saved = await save_chat_turn(
                 user_id=http_request.state.user_id,
                 conversation_id=request.conversation_id,
                 document_id=request.document_id,
@@ -114,7 +114,7 @@ def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
                 len(sources),
                 bool(cache_result),
             )
-            
+
             done_payload = {
                 "conversation_id": str(saved["conversation_id"]),
                 "document_id": str(request.document_id),
@@ -141,9 +141,9 @@ def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
     status_code=status.HTTP_200_OK,
     summary="Return user conversations",
 )
-def get_conversations(http_request: Request) -> ConversationListResponse:
+async def get_conversations(http_request: Request) -> ConversationListResponse:
     """List saved conversations belonging to the authenticated user."""
-    rows = list_user_conversations(http_request.state.user_id)
+    rows = await list_user_conversations(http_request.state.user_id)
     return ConversationListResponse(
         success=True,
         message="Conversations retrieved successfully.",
@@ -157,12 +157,12 @@ def get_conversations(http_request: Request) -> ConversationListResponse:
     status_code=status.HTTP_200_OK,
     summary="Return messages in a conversation",
 )
-def get_conversation_messages(
+async def get_conversation_messages(
     http_request: Request,
     conversation_id: UUID,
 ) -> ConversationMessagesResponse:
     """Return chronological Q&A turns for a conversation belonging to the authenticated user."""
-    convo, rows = list_conversation_messages(
+    convo, rows = await list_conversation_messages(
         conversation_id=conversation_id,
         user_id=http_request.state.user_id,
     )
@@ -189,13 +189,13 @@ def get_conversation_messages(
     status_code=status.HTTP_200_OK,
     summary="Delete a conversation",
 )
-def delete_conversation(
+async def delete_conversation(
     http_request: Request,
     conversation_id: UUID,
 ) -> ConversationDeleteResponse:
     """Delete a conversation and its messages belonging to the authenticated user."""
     user_id = http_request.state.user_id
-    deleted = delete_user_conversation(
+    deleted = await delete_user_conversation(
         conversation_id=conversation_id,
         user_id=user_id,
     )

@@ -2,24 +2,25 @@ from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
-from app.db.connection import connection
+from app.db.connection import async_connection
 
 
-def fetch_document_chat_context(
+async def fetch_document_chat_context(
     document_id: UUID,
     user_id: str,
     conversation_id: UUID | None,
     limit: int = 10,
 ) -> tuple[str, list[tuple[str, str]]]:
     """Verify document/conversation ownership and load recent conversation turns."""
-    with connection() as conn:
-        doc = conn.execute(
+    async with async_connection() as conn:
+        doc_cur = await conn.execute(
             """
             SELECT id FROM documents
             WHERE id = %s AND user_id = %s AND status = 'ready'
             """,
             (document_id, user_id),
-        ).fetchone()
+        )
+        doc = await doc_cur.fetchone()
 
         if not doc:
             return "document_not_found", []
@@ -27,18 +28,19 @@ def fetch_document_chat_context(
         if conversation_id is None:
             return "ok", []
 
-        convo = conn.execute(
+        convo_cur = await conn.execute(
             """
             SELECT id FROM conversations
             WHERE id = %s AND user_id = %s
             """,
             (conversation_id, user_id),
-        ).fetchone()
+        )
+        convo = await convo_cur.fetchone()
 
         if not convo:
             return "conversation_not_found", []
 
-        rows = conn.execute(
+        rows_cur = await conn.execute(
             """
             SELECT question, answer FROM chat_messages
             WHERE user_id = %s AND conversation_id = %s
@@ -46,7 +48,8 @@ def fetch_document_chat_context(
             LIMIT %s
             """,
             (user_id, conversation_id, limit),
-        ).fetchall()
+        )
+        rows = await rows_cur.fetchall()
 
     chat_history: list[tuple[str, str]] = []
     for row in reversed(rows):
@@ -56,7 +59,7 @@ def fetch_document_chat_context(
     return "ok", chat_history
 
 
-def save_chat_turn(
+async def save_chat_turn(
     user_id: str,
     conversation_id: UUID | None,
     document_id: UUID,
@@ -65,19 +68,20 @@ def save_chat_turn(
     sources: list[dict],
 ) -> dict:
     """Create or update the conversation row, insert the Q&A turn, and return IDs and timestamp."""
-    with connection() as conn:
+    async with async_connection() as conn:
         if conversation_id is None:
-            convo = conn.execute(
+            convo_cur = await conn.execute(
                 """
                 INSERT INTO conversations (user_id, title, document_id)
                 VALUES (%s, %s, %s)
                 RETURNING id
                 """,
                 (user_id, question, document_id),
-            ).fetchone()
+            )
+            convo = await convo_cur.fetchone()
             target_conversation_id = convo["id"]
         else:
-            conn.execute(
+            await conn.execute(
                 """
                 UPDATE conversations
                 SET document_id = %s, updated_at = now()
@@ -87,7 +91,7 @@ def save_chat_turn(
             )
             target_conversation_id = conversation_id
 
-        return conn.execute(
+        msg_cur = await conn.execute(
             """
             INSERT INTO chat_messages (user_id, conversation_id, document_id, question, answer, sources)
             VALUES (%s, %s, %s, %s, %s, %s)
@@ -101,13 +105,14 @@ def save_chat_turn(
                 answer,
                 Jsonb(sources),
             ),
-        ).fetchone()
+        )
+        return await msg_cur.fetchone()
 
 
-def list_user_conversations(user_id: str) -> list[dict]:
+async def list_user_conversations(user_id: str) -> list[dict]:
     """Return a user's conversations ordered by most recent activity."""
-    with connection() as conn:
-        return conn.execute(
+    async with async_connection() as conn:
+        cur = await conn.execute(
             """
             SELECT
                 c.id AS conversation_id,
@@ -121,27 +126,29 @@ def list_user_conversations(user_id: str) -> list[dict]:
             ORDER BY c.updated_at DESC
             """,
             (user_id,),
-        ).fetchall()
+        )
+        return await cur.fetchall()
 
 
-def list_conversation_messages(
+async def list_conversation_messages(
     conversation_id: UUID,
     user_id: str,
 ) -> tuple[dict | None, list[dict]]:
     """Verify conversation ownership and return its chronological chat turns."""
-    with connection() as conn:
-        convo = conn.execute(
+    async with async_connection() as conn:
+        convo_cur = await conn.execute(
             """
             SELECT id, document_id FROM conversations
             WHERE id = %s AND user_id = %s
             """,
             (conversation_id, user_id),
-        ).fetchone()
+        )
+        convo = await convo_cur.fetchone()
 
         if not convo:
             return None, []
 
-        rows = conn.execute(
+        rows_cur = await conn.execute(
             """
             SELECT
                 id,
@@ -156,20 +163,22 @@ def list_conversation_messages(
             ORDER BY created_at ASC
             """,
             (user_id, conversation_id),
-        ).fetchall()
+        )
+        rows = await rows_cur.fetchall()
 
     return convo, rows
 
 
-def delete_user_conversation(conversation_id: UUID, user_id: str) -> bool:
+async def delete_user_conversation(conversation_id: UUID, user_id: str) -> bool:
     """Delete a conversation owned by the user (cascading to chat_messages)."""
-    with connection() as conn:
-        deleted = conn.execute(
+    async with async_connection() as conn:
+        cur = await conn.execute(
             """
             DELETE FROM conversations
             WHERE id = %s AND user_id = %s
             RETURNING id
             """,
             (conversation_id, user_id),
-        ).fetchone()
+        )
+        deleted = await cur.fetchone()
     return deleted is not None

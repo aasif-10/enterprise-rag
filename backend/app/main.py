@@ -12,19 +12,25 @@ from app.api.routes.stream_chat import router as stream_chat_router
 from app.core.exceptions import global_handler, http_handler, validation_handler
 from app.core.logging import setup_logging
 from app.core.observability import initialize_observability
+from app.core.rate_limiter import close_rate_limit_redis
 from app.core.settings import get_settings
-from app.db.connection import initialize_database, init_pool, close_pool
+from app.db.connection import (
+    close_async_pool,
+    init_async_pool,
+    initialize_database,
+)
 from app.middleware.auth_middleware import auth_middleware
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     setup_logging()
-    init_pool()
-    initialize_database()
+    await init_async_pool()
+    await initialize_database()
     initialize_observability()
     yield
-    close_pool()
+    await close_rate_limit_redis()
+    await close_async_pool()
 
 
 settings = get_settings()

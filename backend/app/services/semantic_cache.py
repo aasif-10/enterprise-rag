@@ -20,13 +20,13 @@ def get_cache_client() -> RedisSemanticCache:
     )
 
 
-def get_cached_answer(
+async def get_cached_answer(
     question: str,
     cache_scope: str,
 ) -> dict | None:
     """Look up a semantically similar cached answer and sources for the given scope."""
     semantic_cache = get_cache_client()
-    cached_result = semantic_cache.lookup(
+    cached_result = await semantic_cache.alookup(
         prompt=question,
         llm_string=cache_scope,
     )
@@ -37,7 +37,7 @@ def get_cached_answer(
     return json.loads(cached_result[0].text)
 
 
-def store_cached_answer(
+async def store_cached_answer(
     question: str,
     cache_scope: str,
     answer: str,
@@ -50,7 +50,7 @@ def store_cached_answer(
     }
 
     semantic_cache = get_cache_client()
-    semantic_cache.update(
+    await semantic_cache.aupdate(
         prompt=question,
         llm_string=cache_scope,
         return_val=[

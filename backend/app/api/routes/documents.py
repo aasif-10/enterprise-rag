@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from uuid import UUID
 
@@ -11,9 +12,9 @@ from app.core.rate_limiter import rate_limit
 from app.core.settings import get_settings
 from app.db.document_repo import (
     create_document,
+    fail_document,
     get_user_document,
     list_user_documents,
-    mark_document_failed,
     retire_document,
 )
 from app.schemas.document import (
@@ -38,15 +39,15 @@ router = APIRouter(tags=["documents"])
     summary="Upload and queue a document for indexing",
     dependencies=[Depends(rate_limit(10, 3600))],
 )
-def upload_document(
+async def upload_document(
     request: Request,
     file: UploadFile = File(...),
 ) -> DocumentUploadResponse:
     """Validate and store a document in Supabase Storage, then enqueue indexing."""
     settings = get_settings()
-    validated = validate_upload_document(file)
+    validated = await asyncio.to_thread(validate_upload_document, file)
 
-    row = create_document(
+    row = await create_document(
         user_id=request.state.user_id,
         filename=validated.filename,
         extension=validated.extension,
@@ -59,7 +60,8 @@ def upload_document(
     supabase = get_supabase_client()
 
     try:
-        supabase.storage.from_(settings.supabase_bucket_name).upload(
+        await asyncio.to_thread(
+            supabase.storage.from_(settings.supabase_bucket_name).upload,
             path=storage_path,
             file=validated.content,
             file_options={
@@ -70,7 +72,8 @@ def upload_document(
         uploaded_to_storage = True
 
         queue = get_ingestion_queue()
-        queue.enqueue(
+        await asyncio.to_thread(
+            queue.enqueue,
             "app.workers.ingestion_worker.process_document",
             document_id,
             request.state.user_id,
@@ -107,14 +110,16 @@ def upload_document(
         )
         if uploaded_to_storage:
             try:
-                supabase.storage.from_(settings.supabase_bucket_name).remove(
-                    [storage_path]
+                await asyncio.to_thread(
+                    supabase.storage.from_(settings.supabase_bucket_name).remove,
+                    [storage_path],
                 )
             except Exception:
                 pass
 
-        mark_document_failed(document_id=document_id)
+        await fail_document(document_id=document_id)
         raise
+
 
 @router.get(
     "/api/documents",
@@ -122,9 +127,9 @@ def upload_document(
     status_code=status.HTTP_200_OK,
     summary="Return documents",
 )
-def get_documents(request: Request) -> DocumentListResponse:
+async def get_documents(request: Request) -> DocumentListResponse:
     """List ready documents belonging to the authenticated user."""
-    rows = list_user_documents(request.state.user_id)
+    rows = await list_user_documents(request.state.user_id)
     return DocumentListResponse(
         success=True,
         message="Documents retrieved successfully.",
@@ -138,12 +143,12 @@ def get_documents(request: Request) -> DocumentListResponse:
     status_code=status.HTTP_200_OK,
     summary="Get document status and metadata",
 )
-def get_document_status(
+async def get_document_status(
     document_id: UUID,
     http_request: Request,
 ) -> DocumentStatusResponse:
     """Return current processing status and metadata for a user's document."""
-    document = get_user_document(
+    document = await get_user_document(
         document_id=document_id,
         user_id=http_request.state.user_id,
     )
@@ -165,19 +170,20 @@ def get_document_status(
         ),
     )
 
+
 @router.delete(
     "/api/documents/{document_id}",
     response_model=DocumentDeleteResponse,
     status_code=status.HTTP_200_OK,
     summary="Delete a document",
 )
-def delete_document(
+async def delete_document(
     document_id: UUID,
     http_request: Request,
 ) -> DocumentDeleteResponse:
     """Delete document vectors from Pinecone, remove storage file, and retire the DB record."""
     user_id = http_request.state.user_id
-    document = get_user_document(document_id=document_id, user_id=user_id)
+    document = await get_user_document(document_id=document_id, user_id=user_id)
     if not document:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -187,23 +193,26 @@ def delete_document(
     settings = get_settings()
     if document["chunk_count"] > 0:
         index = get_index()
-        index.delete(
+        await asyncio.to_thread(
+            index.delete,
             filter={"document_id": {"$eq": str(document_id)}},
             namespace=user_id,
         )
 
     supabase = get_supabase_client()
-    supabase.storage.from_(settings.supabase_bucket_name).remove(
-        [document["storage_path"]]
+    await asyncio.to_thread(
+        supabase.storage.from_(settings.supabase_bucket_name).remove,
+        [document["storage_path"]],
     )
 
-    retire_document(document_id=document_id, user_id=user_id)
+    await retire_document(document_id=document_id, user_id=user_id)
     logger.info("Document deleted id=%s user=%s", document_id, user_id)
 
     return DocumentDeleteResponse(
         success=True,
         message="Document deleted successfully.",
     )
+
 
 @router.get(
     "/api/documents/{document_id}/download",
@@ -212,14 +221,14 @@ def delete_document(
     summary="Get a short-lived signed URL for a document",
     dependencies=[Depends(rate_limit(30, 60))],
 )
-def download_document(
+async def download_document(
     document_id: UUID,
     http_request: Request,
     download: bool = False,
 ) -> DocumentDownloadResponse:
     """Verify document ownership and return a short-lived Supabase signed URL."""
     user_id = http_request.state.user_id
-    document = get_user_document(document_id=document_id, user_id=user_id)
+    document = await get_user_document(document_id=document_id, user_id=user_id)
     if not document or document["status"] != "ready":
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -231,7 +240,8 @@ def download_document(
     expires_in = 60
     options = {"download": document["filename"]} if download else None
 
-    signed = supabase.storage.from_(settings.supabase_bucket_name).create_signed_url(
+    signed = await asyncio.to_thread(
+        supabase.storage.from_(settings.supabase_bucket_name).create_signed_url,
         path=document["storage_path"],
         expires_in=expires_in,
         options=options,
@@ -243,7 +253,12 @@ def download_document(
             detail="Failed to generate download URL.",
         )
 
-    logger.info("Signed URL generated doc=%s user=%s download=%s", document_id, user_id, download)
+    logger.info(
+        "Signed URL generated doc=%s user=%s download=%s",
+        document_id,
+        user_id,
+        download,
+    )
     return DocumentDownloadResponse(
         success=True,
         message="Download URL generated successfully.",

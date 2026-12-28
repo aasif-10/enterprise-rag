@@ -1,12 +1,12 @@
 from uuid import UUID
 
-from app.db.connection import connection
+from app.db.connection import async_connection, connection
 
 
-def create_document(user_id: str, filename: str, extension: str) -> dict:
+async def create_document(user_id: str, filename: str, extension: str) -> dict:
     """Insert a new document row in pending state and return its ID, storage path, and timestamp."""
-    with connection() as conn:
-        return conn.execute(
+    async with async_connection() as conn:
+        cur = await conn.execute(
             """
             WITH doc AS (SELECT gen_random_uuid() AS id)
             INSERT INTO documents (id, user_id, filename, storage_path, status)
@@ -15,7 +15,63 @@ def create_document(user_id: str, filename: str, extension: str) -> dict:
             RETURNING id, storage_path, created_at
             """,
             (user_id, filename, user_id, extension),
-        ).fetchone()
+        )
+        return await cur.fetchone()
+
+
+async def list_user_documents(user_id: str) -> list[dict]:
+    """Return all ready documents belonging to a user ordered newest first."""
+    async with async_connection() as conn:
+        cur = await conn.execute(
+            """
+            SELECT id AS document_id, user_id, filename, status, created_at
+            FROM documents
+            WHERE user_id = %s AND status = 'ready'
+            ORDER BY created_at DESC
+            """,
+            (user_id,),
+        )
+        return await cur.fetchall()
+
+
+async def get_user_document(document_id: UUID, user_id: str) -> dict | None:
+    """Return an active (non-retired) document row owned by the user."""
+    async with async_connection() as conn:
+        cur = await conn.execute(
+            """
+            SELECT id, user_id, filename, storage_path, chunk_count, status, created_at
+            FROM documents
+            WHERE id = %s AND user_id = %s AND status != 'retired'
+            """,
+            (document_id, user_id),
+        )
+        return await cur.fetchone()
+
+
+async def retire_document(document_id: UUID, user_id: str) -> None:
+    """Mark an uploaded document as retired."""
+    async with async_connection() as conn:
+        await conn.execute(
+            """
+            UPDATE documents
+            SET status = 'retired', updated_at = now()
+            WHERE id = %s AND user_id = %s
+            """,
+            (document_id, user_id),
+        )
+
+
+async def fail_document(document_id: str) -> None:
+    """Mark an uploaded document as failed from an async route."""
+    async with async_connection() as conn:
+        await conn.execute(
+            """
+            UPDATE documents
+            SET status = 'failed', updated_at = now()
+            WHERE id = %s
+            """,
+            (document_id,),
+        )
 
 
 def mark_document_ready(document_id: str, chunk_count: int) -> None:
@@ -32,7 +88,7 @@ def mark_document_ready(document_id: str, chunk_count: int) -> None:
 
 
 def mark_document_failed(document_id: str) -> None:
-    """Mark an uploaded document as failed."""
+    """Mark an uploaded document as failed from the sync RQ worker."""
     with connection() as conn:
         conn.execute(
             """
@@ -43,45 +99,6 @@ def mark_document_failed(document_id: str) -> None:
             (document_id,),
         )
 
-
-def list_user_documents(user_id: str) -> list[dict]:
-    """Return all ready documents belonging to a user ordered newest first."""
-    with connection() as conn:
-        return conn.execute(
-            """
-            SELECT id AS document_id, user_id, filename, status, created_at
-            FROM documents
-            WHERE user_id = %s AND status = 'ready'
-            ORDER BY created_at DESC
-            """,
-            (user_id,),
-        ).fetchall()
-
-
-def get_user_document(document_id: UUID, user_id: str) -> dict | None:
-    """Return an active (non-retired) document row owned by the user."""
-    with connection() as conn:
-        return conn.execute(
-            """
-            SELECT id, user_id, filename, storage_path, chunk_count, status, created_at
-            FROM documents
-            WHERE id = %s AND user_id = %s AND status != 'retired'
-            """,
-            (document_id, user_id),
-        ).fetchone()
-
-
-def retire_document(document_id: UUID, user_id: str) -> None:
-    """Mark an uploaded document as retired."""
-    with connection() as conn:
-        conn.execute(
-            """
-            UPDATE documents
-            SET status = 'retired', updated_at = now()
-            WHERE id = %s AND user_id = %s
-            """,
-            (document_id, user_id),
-        )
 
 def processing_document(document_id: str | UUID, user_id: str) -> dict | None:
     """Mark an uploaded document as processing and return its metadata."""

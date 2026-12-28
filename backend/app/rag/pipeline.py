@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
@@ -24,14 +24,14 @@ def format_docs(docs: list[Document]) -> str:
     return "\n\n".join(sections)
 
 @trace("hybrid_retrieve")
-def retrieve_chunks(
+async def retrieve_chunks(
     user_query: str,
     document_id: str,
     namespace: str,
 ) -> list[Document]:
     """Retrieve relevant chunks for a document using hybrid dense and sparse search."""
     retriever = get_hybrid_retriever(namespace)
-    return retriever.invoke(
+    return await retriever.ainvoke(
         user_query,
         filter={"document_id": {"$eq": document_id}},
     )
@@ -71,43 +71,44 @@ def rag_pipeline(
     llm = init_llm()
     rag_chain = prompt | llm | StrOutputParser()
 
-    docs = retrieve_chunks(user_query, document_id, namespace)
+    retriever = get_hybrid_retriever(namespace)
+    docs = retriever.invoke(
+        user_query,
+        filter={"document_id": {"$eq": document_id}},
+    )
 
     if not docs:
         return {
             "answer": "I don't know based on the provided documents.",
             "sources": [],
         }
-        
-    reranked_docs = rerank_documents(user_query, docs)
 
-    answer = rag_chain.invoke(
-        {
-            "context": format_docs(reranked_docs),
-            "question": user_query,
-            "chat_history": chat_history or [],
-        }
-    )
-
-    sources = [
-        {
-            "document_id": doc.metadata.get("document_id"),
-            "file_name": doc.metadata.get("file_name"),
-            "page_number": doc.metadata.get("page_number"),
-            "snippet": doc.page_content[:200],
-        }
-        for doc in reranked_docs
-    ]
-
-    return {"answer": answer, "sources": sources}
+    return {
+        "answer": rag_chain.invoke(
+            {
+                "context": format_docs(docs),
+                "question": user_query,
+                "chat_history": chat_history or [],
+            }
+        ),
+        "sources": [
+            {
+                "document_id": doc.metadata.get("document_id"),
+                "file_name": doc.metadata.get("file_name"),
+                "page_number": doc.metadata.get("page_number"),
+                "snippet": doc.page_content[:200],
+            }
+            for doc in docs
+        ],
+    }
 
 
-def stream_rag_pipeline(
+async def stream_rag_pipeline(
     user_query: str,
     document_id: str,
     namespace: str,
     chat_history: list | None = None,
-) -> Iterator[dict]:
+) -> AsyncIterator[dict]:
     """
     Retrieve relevant document chunks from Pinecone and stream answer tokens.
 
@@ -143,20 +144,20 @@ def stream_rag_pipeline(
     llm = init_llm()
     rag_chain = prompt | llm | StrOutputParser()
 
-    docs = retrieve_chunks(user_query, document_id, namespace)
+    docs = await retrieve_chunks(user_query, document_id, namespace)
 
     if not docs:
         yield {"type": "sources", "data": []}
         yield {"type": "token", "data": "I don't know based on the provided documents."}
-        return 
-        
-    reranked_docs = rerank_documents(user_query, docs)
+        return
+
+    reranked_docs = await rerank_documents(user_query, docs)
 
     if not reranked_docs:
         yield {"type": "sources", "data": []}
         yield {"type": "token", "data": "I don't know based on the provided documents."}
-        return 
-        
+        return
+
     sources = [
         {
             "document_id": doc.metadata.get("document_id"),
@@ -164,12 +165,12 @@ def stream_rag_pipeline(
             "page_number": doc.metadata.get("page_number"),
             "snippet": doc.page_content[:200],
         }
-        for doc in reranked_docs 
+        for doc in reranked_docs
     ]
 
     yield {"type": "sources", "data": sources}
 
-    for chunk in rag_chain.stream(
+    async for chunk in rag_chain.astream(
         {
             "context": format_docs(reranked_docs),
             "question": user_query,
