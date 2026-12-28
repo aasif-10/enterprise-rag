@@ -10,6 +10,12 @@ export function listDocuments(): Promise<DocumentListResponse> {
   return apiRequest<DocumentListResponse>("/api/documents");
 }
 
+export function getDocumentStatus(
+  documentId: string
+): Promise<DocumentUploadResponse> {
+  return apiRequest<DocumentUploadResponse>(`/api/documents/${documentId}`);
+}
+
 export function uploadDocument(file: File): Promise<DocumentUploadResponse> {
   const formData = new FormData();
   formData.append("file", file);

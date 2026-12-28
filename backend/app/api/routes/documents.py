@@ -2,9 +2,11 @@ import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from rq import Callback, Retry
 
 from app.clients.pinecone_client import get_index
 from app.clients.supabase_client import get_supabase_client
+from app.core.queue import get_ingestion_queue
 from app.core.rate_limiter import rate_limit
 from app.core.settings import get_settings
 from app.db.document_repo import (
@@ -12,7 +14,6 @@ from app.db.document_repo import (
     get_user_document,
     list_user_documents,
     mark_document_failed,
-    mark_document_ready,
     retire_document,
 )
 from app.schemas.document import (
@@ -21,9 +22,9 @@ from app.schemas.document import (
     DocumentDownloadData,
     DocumentDownloadResponse,
     DocumentListResponse,
+    DocumentStatusResponse,
     DocumentUploadResponse,
 )
-from app.services.ingestion import ingest_document
 from app.utils.document_validation import validate_upload_document
 
 logger = logging.getLogger(__name__)
@@ -33,15 +34,15 @@ router = APIRouter(tags=["documents"])
 @router.post(
     "/api/upload",
     response_model=DocumentUploadResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Upload and index a document",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Upload and queue a document for indexing",
     dependencies=[Depends(rate_limit(10, 3600))],
 )
 def upload_document(
     request: Request,
     file: UploadFile = File(...),
 ) -> DocumentUploadResponse:
-    """Upload a document to Supabase Storage and index it in Pinecone."""
+    """Validate and store a document in Supabase Storage, then enqueue indexing."""
     settings = get_settings()
     validated = validate_upload_document(file)
 
@@ -68,22 +69,36 @@ def upload_document(
         )
         uploaded_to_storage = True
 
-        chunk_count = ingest_document(
-            document_bytes=validated.content,
-            file_type=validated.extension,
-            document_id=document_id,
-            filename=validated.filename,
-            namespace=request.state.user_id,
+        queue = get_ingestion_queue()
+        queue.enqueue(
+            "app.workers.ingestion_worker.process_document",
+            document_id,
+            request.state.user_id,
+            storage_path,
+            job_id=f"ingest:{document_id}",
+            job_timeout=900,
+            on_failure=Callback("app.workers.ingestion_worker.handle_ingestion_failure"),
+            retry=Retry(max=3, interval=[10, 30, 60]),
         )
 
-        mark_document_ready(document_id=document_id, chunk_count=chunk_count)
         logger.info(
-            "Document uploaded id=%s user=%s filename=%s chunks=%s",
+            "Document queued id=%s user=%s filename=%s",
             document_id,
             request.state.user_id,
             validated.filename,
-            chunk_count,
         )
+        return DocumentUploadResponse(
+            success=True,
+            message="Document uploaded and queued for indexing.",
+            data=DocumentData(
+                document_id=document_id,
+                user_id=request.state.user_id,
+                filename=validated.filename,
+                status="pending",
+                created_at=created_at,
+            ),
+        )
+
     except Exception:
         logger.exception(
             "Document upload failed id=%s user=%s",
@@ -101,19 +116,6 @@ def upload_document(
         mark_document_failed(document_id=document_id)
         raise
 
-    return DocumentUploadResponse(
-        success=True,
-        message="Document uploaded and indexed successfully.",
-        data=DocumentData(
-            document_id=document_id,
-            user_id=request.state.user_id,
-            filename=validated.filename,
-            status="ready",
-            created_at=created_at,
-        ),
-    )
-
-
 @router.get(
     "/api/documents",
     response_model=DocumentListResponse,
@@ -127,6 +129,40 @@ def get_documents(request: Request) -> DocumentListResponse:
         success=True,
         message="Documents retrieved successfully.",
         data=[DocumentData(**row) for row in rows],
+    )
+
+
+@router.get(
+    "/api/documents/{document_id}",
+    response_model=DocumentStatusResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get document status and metadata",
+)
+def get_document_status(
+    document_id: UUID,
+    http_request: Request,
+) -> DocumentStatusResponse:
+    """Return current processing status and metadata for a user's document."""
+    document = get_user_document(
+        document_id=document_id,
+        user_id=http_request.state.user_id,
+    )
+    if not document:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found.",
+        )
+
+    return DocumentStatusResponse(
+        success=True,
+        message="Document retrieved successfully.",
+        data=DocumentData(
+            document_id=document["id"],
+            user_id=document["user_id"],
+            filename=document["filename"],
+            status=document["status"],
+            created_at=document["created_at"],
+        ),
     )
 
 @router.delete(

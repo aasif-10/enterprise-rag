@@ -5,7 +5,7 @@ python-multipart
 pydantic
 email-validator
 
-# Templates and configuration
+# Configuration and templates
 jinja2
 pydantic-settings
 python-dotenv
@@ -13,27 +13,28 @@ python-dotenv
 # Authentication
 pyjwt
 
-# Database and vector store
+# Database, storage, cache, and queue
 psycopg[binary,pool]
+supabase
+redis
+rq
+
+# Vector store and reranking
 pinecone>=8.0.0,<9.0.0
 pinecone-text
-supabase
+cohere
 
 # Document parsing
 pypdf
 python-docx
 
-# Agent and workflow orchestration
-langgraph
-
-# Additional integration (observablity)
-glassflow-rius
-
-# Rag workflow
+# RAG and LLM orchestration
 langchain-core
 langchain-community
 langchain-groq
 langchain-text-splitters
-
-cohere
 langchain-redis
+langgraph
+
+# Observability
+glassflow-rius

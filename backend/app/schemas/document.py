@@ -25,6 +25,12 @@ class DocumentListResponse(BaseModel):
     data: list[DocumentData]
 
 
+class DocumentStatusResponse(BaseModel):
+    success: bool
+    message: str
+    data: DocumentData
+
+
 class DocumentDeleteResponse(BaseModel):
     success: bool
     message: str

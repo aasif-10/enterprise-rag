@@ -21,6 +21,7 @@ import { ApiError } from "../api/client";
 import {
   deleteDocument,
   getDocumentDownloadUrl,
+  getDocumentStatus,
   listDocuments,
   uploadDocument,
 } from "../api/documents";
@@ -202,7 +203,59 @@ export function WorkspacePage({
   const activeDocument =
     documents.find((d) => d.document_id === activeDocId) ?? null;
 
+  const isActiveDocIndexing =
+    activeDocument?.status === "pending" ||
+    activeDocument?.status === "processing";
+  const isActiveDocReady = activeDocument?.status === "ready";
+
   const canUploadDocument = !activeDocument && !activeConversationId;
+
+  useEffect(() => {
+    if (
+      !user ||
+      !activeDocument ||
+      (activeDocument.status !== "pending" &&
+        activeDocument.status !== "processing")
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const targetDocId = activeDocument.document_id;
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await getDocumentStatus(targetDocId);
+        if (cancelled) return;
+
+        if (res.data.status === "failed") {
+          setDocuments((prev) =>
+            prev.filter((d) => d.document_id !== targetDocId)
+          );
+          setActiveDocId((prev) => (prev === targetDocId ? null : prev));
+          onError("Document indexing failed. Please try uploading again.");
+          return;
+        }
+
+        setDocuments((prev) =>
+          prev.map((d) => (d.document_id === targetDocId ? res.data : d))
+        );
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.statusCode === 404) {
+          setDocuments((prev) =>
+            prev.filter((d) => d.document_id !== targetDocId)
+          );
+          setActiveDocId((prev) => (prev === targetDocId ? null : prev));
+        }
+      }
+    }, 2000);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [user, activeDocument, onError]);
 
   const activeTurns = activeConversationId
     ? (messagesByConv[activeConversationId] ?? [])
@@ -369,8 +422,12 @@ export function WorkspacePage({
     }
     const trimmed = text.trim();
     if (!trimmed || isAsking) return;
-    if (!activeDocId) {
-      onError("Upload or select a document first.");
+    if (!activeDocId || !isActiveDocReady) {
+      onError(
+        isActiveDocIndexing
+          ? "Please wait until document indexing finishes."
+          : "Upload or select a document first."
+      );
       return;
     }
 
@@ -654,6 +711,28 @@ export function WorkspacePage({
                     </div>
                   </div>
                 </motion.div>
+              ) : isActiveDocIndexing ? (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mx-auto mt-16 max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 text-center"
+                >
+                  <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+                    <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.6} />
+                  </div>
+                  <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
+                    {activeDocument.status === "pending"
+                      ? "Queued for indexing..."
+                      : "Indexing document..."}
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    Parsing and indexing{" "}
+                    <span className="font-mono-tech text-[var(--text-primary)]">
+                      {activeDocument.filename}
+                    </span>{" "}
+                    so you can ask questions with citations.
+                  </p>
+                </motion.div>
               ) : (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -694,16 +773,21 @@ export function WorkspacePage({
                     <button
                       type="button"
                       disabled={
+                        !isActiveDocReady ||
                         docUrlAction !== null ||
                         deletingDocId === activeDocument.document_id
                       }
                       onClick={() =>
                         void handleOpenDocument(activeDocument, false)
                       }
-                      title="Preview document"
-                      className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                      title={
+                        isActiveDocReady
+                          ? "Preview document"
+                          : "Available once indexing completes"
+                      }
+                      className="flex min-w-0 cursor-pointer items-center gap-1.5 text-left transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline"
                     >
-                      {docUrlAction === "preview" ? (
+                      {docUrlAction === "preview" || isActiveDocIndexing ? (
                         <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--text-muted)]" />
                       ) : (
                         <FileText className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
@@ -712,9 +796,17 @@ export function WorkspacePage({
                         {activeDocument.filename}
                       </span>
                     </button>
+                    {isActiveDocIndexing && (
+                      <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+                        {activeDocument.status === "pending"
+                          ? "Queued"
+                          : "Indexing"}
+                      </span>
+                    )}
                     <button
                       type="button"
                       disabled={
+                        !isActiveDocReady ||
                         docUrlAction !== null ||
                         deletingDocId === activeDocument.document_id
                       }
@@ -723,7 +815,7 @@ export function WorkspacePage({
                       }
                       aria-label={`Download ${activeDocument.filename}`}
                       title="Download document"
-                      className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {docUrlAction === "download" ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -734,6 +826,7 @@ export function WorkspacePage({
                     <button
                       type="button"
                       disabled={
+                        isActiveDocIndexing ||
                         deletingDocId === activeDocument.document_id ||
                         docUrlAction !== null ||
                         isAsking
@@ -809,7 +902,7 @@ export function WorkspacePage({
                   rows={1}
                   value={query}
                   readOnly={!user}
-                  disabled={Boolean(user) && (!activeDocument || isAsking)}
+                  disabled={Boolean(user) && (!isActiveDocReady || isAsking)}
                   onClick={() => {
                     if (!user) {
                       setLoginModalOpen(true);
@@ -837,7 +930,9 @@ export function WorkspacePage({
                     !user
                       ? "Sign in and upload a document to start chatting..."
                       : activeDocument
-                        ? `Ask about ${activeDocument.filename}...`
+                        ? isActiveDocIndexing
+                          ? `Indexing ${activeDocument.filename}...`
+                          : `Ask about ${activeDocument.filename}...`
                         : activeConversationId
                           ? "Document deleted — start a new chat to upload another..."
                           : "Upload a document first..."
@@ -851,7 +946,7 @@ export function WorkspacePage({
                   type="submit"
                   disabled={
                     Boolean(user) &&
-                    (!activeDocument || !query.trim() || isAsking)
+                    (!isActiveDocReady || !query.trim() || isAsking)
                   }
                   whileTap={{ scale: 0.94 }}
                   aria-label="Send question"

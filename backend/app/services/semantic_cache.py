@@ -15,7 +15,7 @@ def get_cache_client() -> RedisSemanticCache:
     return RedisSemanticCache(
         embeddings=get_embedding_model(),
         redis_url=settings.redis_url,
-        distance_threshold=0.10,
+        distance_threshold=0.04,
         ttl=3600,
     )
 
