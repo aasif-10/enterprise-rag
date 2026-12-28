@@ -75,7 +75,7 @@ def upload_document(
             document_id,
             request.state.user_id,
             storage_path,
-            job_id=f"ingest:{document_id}",
+            job_id=f"ingest-{document_id}",
             job_timeout=900,
             on_failure=Callback("app.workers.ingestion_worker.handle_ingestion_failure"),
             retry=Retry(max=3, interval=[10, 30, 60]),
