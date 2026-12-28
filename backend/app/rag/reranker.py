@@ -22,5 +22,5 @@ def rerank_documents(
         top_n=min(top_n, len(docs)),
     )
 
-    return [docs[result.index] for result in response.results]
+    return [docs[result.index] for result in response.results if result.relevance_score > 0.3]
 

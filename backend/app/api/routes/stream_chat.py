@@ -85,12 +85,18 @@ def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
                         yield f"event: token\ndata: {json.dumps({'text': item['data']})}\n\n"
 
                 answer = "".join(parts)
-                store_cached_answer(
-                    request.user_query,
-                    cache_scope,
-                    answer,
-                    sources,
-                )
+
+                if (
+                    sources
+                    and "i don't know based on the provided documents"
+                    not in answer.lower()
+                ):
+                    store_cached_answer(
+                        request.user_query,
+                        cache_scope,
+                        answer,
+                        sources,
+                    )
 
             saved = save_chat_turn(
                 user_id=http_request.state.user_id,

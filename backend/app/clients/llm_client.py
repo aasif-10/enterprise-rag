@@ -12,7 +12,10 @@ def init_llm() -> ChatGroq:
     settings = get_settings()
     return ChatGroq(
         model=settings.groq_model,
-        temperature=0.5,
+        temperature=0.2,
+        max_tokens=1024,
+        request_timeout=30.0,
+        max_retries=2,
         groq_api_key=settings.groq_api_key,
-        streaming=True
+        streaming=True,
     )
