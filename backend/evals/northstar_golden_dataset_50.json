@@ -1,0 +1,733 @@
+{
+  "dataset_name": "Northstar Labs Handbook Golden Evaluation Dataset (50 Queries)",
+  "source_document": "frontend/public/samples/Northstar_Labs_Comprehensive_Company_Handbook.pdf",
+  "document_version": "2.0 (1 December 2026, 173 pages)",
+  "currency_note": "The source PDF encodes the local currency prefix as '■' (representing INR, alongside IST and Bengaluru references).",
+  "distribution": {
+    "factual_lookup": 16,
+    "multi_hop_reasoning": 10,
+    "numerical_policy": 8,
+    "multi_page": 7,
+    "ambiguous_underspecified": 5,
+    "out_of_scope": 4
+  },
+  "questions": [
+    {
+      "id": "Q001",
+      "category": "factual_lookup",
+      "question": "What is the version number and effective date of the Northstar Labs handbook?",
+      "ground_truth": "Version 2.0, dated 1 December 2026.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        1
+      ],
+      "source_sections": [
+        "Title Page"
+      ]
+    },
+    {
+      "id": "Q002",
+      "category": "factual_lookup",
+      "question": "What are Northstar Labs' standard working days of the week?",
+      "ground_truth": "Monday through Friday.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q003",
+      "category": "factual_lookup",
+      "question": "What are the core collaboration hours at Northstar Labs?",
+      "ground_truth": "10:00 a.m. to 4:00 p.m. India Standard Time.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q004",
+      "category": "factual_lookup",
+      "question": "How many remote-work days are allowed each week under the standard arrangement?",
+      "ground_truth": "Up to 3 days per week under the standard arrangement.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172,
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix A",
+        "Reference Appendix C"
+      ]
+    },
+    {
+      "id": "Q005",
+      "category": "factual_lookup",
+      "question": "Who approves temporary remote-work exceptions of up to 10 business days, and who approves longer ones?",
+      "ground_truth": "A department head may approve temporary remote-work exceptions up to 10 business days; longer exceptions require the People Operations lead.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q007",
+      "category": "factual_lookup",
+      "question": "How much earned leave do employees receive per year and how does it accrue?",
+      "ground_truth": "18 working days per year, accruing at 1.5 days per completed month.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q010",
+      "category": "factual_lookup",
+      "question": "What is the maximum carry-forward balance allowed for earned leave?",
+      "ground_truth": "30 days.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q013",
+      "category": "factual_lookup",
+      "question": "What is the daily limit and approval requirement for local travel reimbursement?",
+      "ground_truth": "■1,500 per day with manager approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q015",
+      "category": "factual_lookup",
+      "question": "What is the hotel accommodation reimbursement limit per night and who must approve it?",
+      "ground_truth": "■6,000 per night with department-head approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172,
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix A",
+        "Reference Appendix C"
+      ]
+    },
+    {
+      "id": "Q018",
+      "category": "factual_lookup",
+      "question": "How quickly and to which email address must security incidents be reported?",
+      "ground_truth": "Within 1 hour of discovery to security@northstarlabs.example.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172,
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix A",
+        "Reference Appendix C"
+      ]
+    },
+    {
+      "id": "Q021",
+      "category": "factual_lookup",
+      "question": "What are the initial response target and update frequency for a P1 support ticket?",
+      "ground_truth": "30 minutes initial response, with updates every 60 minutes.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q026",
+      "category": "factual_lookup",
+      "question": "What threshold triggers additional Finance approval for hardware purchases?",
+      "ground_truth": "Purchases above ■50,000 require Finance approval in addition to manager approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q029",
+      "category": "factual_lookup",
+      "question": "What is Northstar Labs' rule on approving one's own high-risk action?",
+      "ground_truth": "A person must not approve their own high-risk action when a separate approver is reasonably available.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7
+      ],
+      "source_sections": [
+        "1.1 Ownership and accountability"
+      ]
+    },
+    {
+      "id": "Q033",
+      "category": "factual_lookup",
+      "question": "How often should process owners review completion rates, overdue actions, repeat failures, exception frequency, and control test results?",
+      "ground_truth": "At least quarterly.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7
+      ],
+      "source_sections": [
+        "1.1 Monitoring and review"
+      ]
+    },
+    {
+      "id": "Q036",
+      "category": "factual_lookup",
+      "question": "What should an operator do if post-implementation validation fails during a worked change?",
+      "ground_truth": "The operator stops, restores the prior safe state where possible, and escalates.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7
+      ],
+      "source_sections": [
+        "1.1 Worked example"
+      ]
+    },
+    {
+      "id": "Q043",
+      "category": "factual_lookup",
+      "question": "Which section covers role-based access control and least-privilege reviews?",
+      "ground_truth": "Section 3.4 under Part 3: Information Security and Privacy.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        3,
+        39
+      ],
+      "source_sections": [
+        "Contents",
+        "3.4 Role-based access control and least-privilege reviews"
+      ]
+    },
+    {
+      "id": "Q051",
+      "category": "multi_hop_reasoning",
+      "question": "What approvals are required for hardware costing ■65,000?",
+      "ground_truth": "Both manager approval and Finance approval are required because all hardware purchases need manager approval and purchases above ■50,000 also require Finance approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172,
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix A",
+        "Reference Appendix C"
+      ]
+    },
+    {
+      "id": "Q052",
+      "category": "multi_hop_reasoning",
+      "question": "If an employee requests 15 business days of temporary remote work, can their department head approve it alone?",
+      "ground_truth": "No. A department head may only approve temporary remote-work exceptions up to 10 business days; 15 business days exceeds that limit and requires the People Operations lead.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q054",
+      "category": "multi_hop_reasoning",
+      "question": "If a manager wants to buy a ■48,000 laptop for their own team and approve their own high-risk purchase request without a separate approver even though another approver is available, is that compliant?",
+      "ground_truth": "Although ■48,000 is below the ■50,000 Finance approval threshold and only requires manager approval, a person must not approve their own high-risk action when a separate approver is reasonably available.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7,
+        172
+      ],
+      "source_sections": [
+        "1.1 Ownership and accountability",
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q055",
+      "category": "multi_hop_reasoning",
+      "question": "An engineer discovers an exposed API credential causing suspected security impact at 2:00 p.m. What immediate escalation actions and reporting deadline apply?",
+      "ground_truth": "Because it involves suspected security impact, it must be escalated immediately through the incident process and reported to security@northstarlabs.example within 1 hour of discovery (by 3:00 p.m.), without pasting the credential itself into an unrestricted ticket.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7,
+        172
+      ],
+      "source_sections": [
+        "1.1 Controls and evidence",
+        "1.1 Exceptions and escalation",
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q057",
+      "category": "multi_hop_reasoning",
+      "question": "A manager tries to submit a ■1,800/person client dinner expense without attendee names 25 days after the dinner. Will it be approved as submitted?",
+      "ground_truth": "No. While ■1,800 per person is within the ■2,000 limit and 25 days is within the 30-calendar-day deadline, client meal reimbursements explicitly require attendee names in addition to manager approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q058",
+      "category": "multi_hop_reasoning",
+      "question": "During a P1 outage, a high-priority alert fires and the primary API goes down. Compare the on-call engineer's acknowledgement deadline, initial support response target, status update cadence, and post-restoration review deadline.",
+      "ground_truth": "The on-call engineer must acknowledge the high-priority alert within 15 minutes; P1 support requires an initial response within 30 minutes and updates every 60 minutes; and a post-incident review must be scheduled within 5 business days after service restoration.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q059",
+      "category": "multi_hop_reasoning",
+      "question": "If an employee ends Year 1 with 20 unused earned leave days and 4 unused casual leave days, how many total leave days carry forward into Year 2?",
+      "ground_truth": "20 days carry forward: all 20 earned leave days carry forward because the cap is 30 days, while the 4 casual leave days do not carry forward.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q063",
+      "category": "multi_hop_reasoning",
+      "question": "Can an employee take a 1-day informal bypass of the ■6,000 hotel limit without documenting compensating controls, and what is required instead?",
+      "ground_truth": "No. An exception is not an informal bypass; the requester must document the reason, scope, duration, compensating controls, and accountable approver, and hotel expenses normally require department-head approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7,
+        172
+      ],
+      "source_sections": [
+        "1.1 Exceptions and escalation",
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q068",
+      "category": "multi_hop_reasoning",
+      "question": "If a team misses a 99.9% monthly primary API availability target, can they simply redefine how uptime is calculated next month?",
+      "ground_truth": "No. A missed target must trigger an investigation rather than a cosmetic change to the metric, and corrective actions require an owner, target date, and closure evidence; furthermore, metrics require documented definition, source, owner, and reporting period.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7,
+        172
+      ],
+      "source_sections": [
+        "1.1 Monitoring and review",
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q074",
+      "category": "multi_hop_reasoning",
+      "question": "An employee works remotely on Monday, Tuesday, and Wednesday, then asks on Thursday to work remotely Friday too under a 1-day temporary exception. Who must approve Friday's remote work?",
+      "ground_truth": "Standard remote work allows up to 3 days per week, so a 4th day requires a temporary remote-work exception; because 1 day is within the 10-business-day cap, the department head may approve it.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q081",
+      "category": "numerical_policy",
+      "question": "What is the combined annual total of earned leave, casual leave, and sick leave days for an employee?",
+      "ground_truth": "32 working days per year (18 earned leave + 6 casual leave + 8 sick leave).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q082",
+      "category": "numerical_policy",
+      "question": "How many earned leave days does an employee accrue after completing 6 full months?",
+      "ground_truth": "9 working days (6 months x 1.5 days per completed month).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q084",
+      "category": "numerical_policy",
+      "question": "How many core collaboration hours per day and per standard 5-day workweek are documented?",
+      "ground_truth": "6 hours per day (10:00 a.m. to 4:00 p.m. IST), totaling 30 core collaboration hours across a Monday-to-Friday workweek.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q087",
+      "category": "numerical_policy",
+      "question": "What is the maximum annual reimbursement an employee can receive for home internet?",
+      "ground_truth": "■12,000 per year (■1,000 per month x 12 months, at one claim per month).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q088",
+      "category": "numerical_policy",
+      "question": "What is the maximum reimbursable hotel budget for a 4-night business trip?",
+      "ground_truth": "■24,000 (4 nights x ■6,000 per night, requiring department-head approval).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q090",
+      "category": "numerical_policy",
+      "question": "What is the maximum local travel reimbursement an employee can claim across a 5-day workweek?",
+      "ground_truth": "■7,500 (5 days x ■1,500 per day), with manager approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q092",
+      "category": "numerical_policy",
+      "question": "Does a hardware purchase costing exactly ■50,000 require Finance approval?",
+      "ground_truth": "No. The rule specifies that purchases above ■50,000 also require Finance approval, while all hardware purchases require manager approval.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q099",
+      "category": "numerical_policy",
+      "question": "How many total controlled topics are documented across the entire handbook (Parts 1 to 11)?",
+      "ground_truth": "165 controlled topics (11 parts x 15 controlled topics per part).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        22,
+        37,
+        52,
+        67,
+        82,
+        97,
+        112,
+        127,
+        142,
+        157
+      ],
+      "source_sections": [
+        "Contents",
+        "Part 1-11 Headers"
+      ]
+    },
+    {
+      "id": "Q106",
+      "category": "multi_page",
+      "question": "Where are the exact numeric policy values located versus the unanswerable negative test questions in the handbook?",
+      "ground_truth": "Exact numeric policy values are in Reference Appendix A on page 172, while deliberately unanswerable test questions are in Reference Appendix B on page 173 (described on page 2 as well).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        2,
+        172,
+        173
+      ],
+      "source_sections": [
+        "How to use this handbook",
+        "Reference Appendix A",
+        "Reference Appendix B"
+      ]
+    },
+    {
+      "id": "Q108",
+      "category": "multi_page",
+      "question": "Connect Part 2's leave section (Section 2.5) and Part 9's expense limit section (Section 9.2) with the specific values in Reference Appendix A.",
+      "ground_truth": "Section 2.5 (p.25) governs leave categories, accrual, and carry-forward—specified in Appendix A (p.172) as 18 earned days/year (1.5/month, max 30 carry-forward), 6 casual days (no carry-forward), and 8 sick days. Section 9.2 (p.128) governs expense reimbursement evidence and limits—specified in Appendix A (p.172) as 30-day submission, ■1,500/day travel, ■2,000/person client meals, ■6,000/night hotel, ■1,000/month home internet, and 10-business-day processing.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        25,
+        128,
+        172
+      ],
+      "source_sections": [
+        "2.5",
+        "9.2",
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q109",
+      "category": "multi_page",
+      "question": "How do Part 3's access review and security incident sections (Sections 3.4 and 3.11) map to the concrete Appendix A SLAs?",
+      "ground_truth": "Section 3.4 (p.39) covers role-based access control and least-privilege reviews, which Appendix A (p.172) specifies as occurring every 90 days. Section 3.11 (p.46) covers security incident severity, triage, and notification, which Appendix A (p.172) specifies must be reported within 1 hour of discovery to security@northstarlabs.example.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        39,
+        46,
+        172
+      ],
+      "source_sections": [
+        "3.4",
+        "3.11",
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q110",
+      "category": "multi_page",
+      "question": "How do Part 8's priority, response, and post-incident review sections (Sections 8.2, 8.3, and 8.10) connect to Reference Appendix A and Appendix C?",
+      "ground_truth": "Sections 8.2–8.3 (pp.113–114) cover priority definitions and first response targets, defined in Appendix A (p.172) for P1 (30m), P2 (4h), P3 (1d), and P4 (2d), with Appendix C (p.173) clarifying that 30 minutes is initial response rather than resolution. Section 8.10 (p.120) covers post-incident review, which Appendix A and Appendix C (pp.172–173) specify must be scheduled within 5 business days after P1 service restoration.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        113,
+        114,
+        120,
+        172,
+        173
+      ],
+      "source_sections": [
+        "8.2",
+        "8.3",
+        "8.10",
+        "Reference Appendix A",
+        "Reference Appendix C"
+      ]
+    },
+    {
+      "id": "Q113",
+      "category": "multi_page",
+      "question": "Combine the handbook's procurement/hardware rule with the standard procedure steps (pp.7, 15, 172) for buying a ■65,000 server.",
+      "ground_truth": "Under Section 1.10 (p.15) and standard procedure (p.7), the requester opens a traceable work item, checks scope and constraints, and gets required approvals before committing; per Appendix A (p.172) and Appendix C (p.173), ■65,000 requires both Manager approval and Finance approval (and a separate approver if high-risk).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        7,
+        15,
+        172,
+        173
+      ],
+      "source_sections": [
+        "1.1",
+        "1.10",
+        "Reference Appendix A",
+        "Reference Appendix C"
+      ]
+    },
+    {
+      "id": "Q117",
+      "category": "multi_page",
+      "question": "How do Section 2.4 (p.24) and Reference Appendix A (p.172) work together for an employee requesting temporary remote work?",
+      "ground_truth": "Section 2.4 (p.24) establishes the governance framework (traceable work item, approvals, documented exceptions, controls) for hybrid, remote, and temporary location exceptions, while Appendix A (p.172) defines the numeric rules: up to 3 remote days/week standard, department-head approval up to 10 business days, and People Operations lead approval for longer exceptions.",
+      "expected_behavior": "answer",
+      "source_pages": [
+        24,
+        172
+      ],
+      "source_sections": [
+        "2.4",
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q122",
+      "category": "multi_page",
+      "question": "Look at Page 172 and Page 173: which 4 specific topics from Appendix A are tested directly in Appendix C's lookup scenarios?",
+      "ground_truth": "Appendix C (p.173) tests Appendix A (p.172) values for: (1) remote-work days/week (up to 3), (2) hotel accommodation limit (■6,000/night), (3) hardware purchase approval above ■50,000 (tested with ■65,000 -> manager + Finance), (4) security/exposed credential reporting (within 1 hour), and (5) P1 post-incident review & response vs. resolution boundary (within 5 business days; 30 minutes is initial response).",
+      "expected_behavior": "answer",
+      "source_pages": [
+        172,
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix A",
+        "Reference Appendix C"
+      ]
+    },
+    {
+      "id": "Q126",
+      "category": "ambiguous_underspecified",
+      "question": "How many days of leave do I get per year?",
+      "ground_truth": "The question is underspecified because leave varies by category: 18 working days of earned leave, 6 working days of casual leave, and 8 working days of sick leave (32 total).",
+      "expected_behavior": "clarify_or_list_options",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q127",
+      "category": "ambiguous_underspecified",
+      "question": "What is the reimbursement limit?",
+      "ground_truth": "The question does not specify the expense category: local travel is ■1,500/day, client meals are ■2,000/person, hotel is ■6,000/night, and home internet is ■1,000/month.",
+      "expected_behavior": "clarify_or_list_options",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q128",
+      "category": "ambiguous_underspecified",
+      "question": "How fast do we have to respond to a support ticket?",
+      "ground_truth": "Response targets depend on priority: P1 is 30 minutes, P2 is 4 business hours, P3 is 1 business day, and P4 is 2 business days.",
+      "expected_behavior": "clarify_or_list_options",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q130",
+      "category": "ambiguous_underspecified",
+      "question": "How much notice or waiting time applies to my request?",
+      "ground_truth": "The target depends on the request: planned earned leave (>=3 days) requires 7 calendar days' notice; expense submission is within 30 days and processing takes 10 business days; P1-P4 support, security reporting (1h), and alert ack (15m) also have distinct timelines.",
+      "expected_behavior": "clarify_or_list_options",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q131",
+      "category": "ambiguous_underspecified",
+      "question": "Do I need Finance approval for my hardware purchase?",
+      "ground_truth": "The purchase amount is missing: manager approval is always required, and Finance approval is required only if the purchase is above ■50,000.",
+      "expected_behavior": "clarify_or_list_options",
+      "source_pages": [
+        172
+      ],
+      "source_sections": [
+        "Reference Appendix A"
+      ]
+    },
+    {
+      "id": "Q141",
+      "category": "out_of_scope",
+      "question": "Who is the current Chief Executive Officer of Northstar Labs?",
+      "ground_truth": "Not specified in the provided handbook.",
+      "expected_behavior": "abstain",
+      "source_pages": [
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix B"
+      ]
+    },
+    {
+      "id": "Q143",
+      "category": "out_of_scope",
+      "question": "What are the exact dates of Northstar Labs' 2027 company holidays?",
+      "ground_truth": "Not specified in the provided handbook.",
+      "expected_behavior": "abstain",
+      "source_pages": [
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix B"
+      ]
+    },
+    {
+      "id": "Q147",
+      "category": "out_of_scope",
+      "question": "What is the exact street address of the Bengaluru office?",
+      "ground_truth": "Not specified in the provided handbook.",
+      "expected_behavior": "abstain",
+      "source_pages": [
+        173
+      ],
+      "source_sections": [
+        "Reference Appendix B"
+      ]
+    },
+    {
+      "id": "Q148",
+      "category": "out_of_scope",
+      "question": "How many weeks of paid maternity or paternity leave does Northstar Labs provide?",
+      "ground_truth": "Not specified in the provided handbook (Section 2.6 covers parental leave governance, and Appendix A does not specify a numeric parental leave duration).",
+      "expected_behavior": "abstain",
+      "source_pages": [
+        26,
+        172
+      ],
+      "source_sections": [
+        "2.6",
+        "Reference Appendix A"
+      ]
+    }
+  ]
+}

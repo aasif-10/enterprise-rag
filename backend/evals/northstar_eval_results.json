@@ -1,0 +1,1767 @@
+{
+  "evaluated_queries": 46,
+  "document_id": "654f2051-7919-446d-bb0d-e4e8e7606272",
+  "namespace": "user_001",
+  "summary": {
+    "baseline": {
+      "count": 46,
+      "context_precision_ap_pct": 82.79,
+      "context_precision_strict_pct": 55.8,
+      "page_precision_ap_pct": 68.66,
+      "page_precision_strict_pct": 42.75,
+      "faithfulness_pct": 91.09,
+      "answer_correctness_pct": 85.87,
+      "out_of_scope_abstention_pct": 0.0
+    },
+    "production": {
+      "count": 46,
+      "context_precision_ap_pct": 86.59,
+      "context_precision_strict_pct": 70.47,
+      "page_precision_ap_pct": 74.82,
+      "page_precision_strict_pct": 55.14,
+      "faithfulness_pct": 94.78,
+      "answer_correctness_pct": 86.96,
+      "out_of_scope_abstention_pct": 100.0
+    },
+    "deltas": {
+      "context_precision_ap_abs_pts": 3.8,
+      "context_precision_ap_rel_pct": 4.59,
+      "context_precision_strict_abs_pts": 14.67,
+      "context_precision_strict_rel_pct": 26.29,
+      "page_precision_strict_abs_pts": 12.39,
+      "faithfulness_abs_pts": 3.69,
+      "answer_correctness_abs_pts": 1.09,
+      "out_of_scope_abstention_abs_pts": 100.0
+    },
+    "by_category": {
+      "ambiguous_underspecified": {
+        "baseline": {
+          "count": 5,
+          "context_precision_ap_pct": 96.67,
+          "context_precision_strict_pct": 73.33,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        },
+        "production": {
+          "count": 5,
+          "context_precision_ap_pct": 100.0,
+          "context_precision_strict_pct": 78.0,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        }
+      },
+      "factual_lookup": {
+        "baseline": {
+          "count": 15,
+          "context_precision_ap_pct": 98.89,
+          "context_precision_strict_pct": 60.0,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        },
+        "production": {
+          "count": 15,
+          "context_precision_ap_pct": 100.0,
+          "context_precision_strict_pct": 63.44,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        }
+      },
+      "multi_hop_reasoning": {
+        "baseline": {
+          "count": 9,
+          "context_precision_ap_pct": 93.52,
+          "context_precision_strict_pct": 77.78,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        },
+        "production": {
+          "count": 9,
+          "context_precision_ap_pct": 98.15,
+          "context_precision_strict_pct": 96.3,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        }
+      },
+      "multi_page": {
+        "baseline": {
+          "count": 6,
+          "context_precision_ap_pct": 33.33,
+          "context_precision_strict_pct": 11.11,
+          "faithfulness_pct": 45.0,
+          "answer_correctness_pct": 25.0
+        },
+        "production": {
+          "count": 6,
+          "context_precision_ap_pct": 50.0,
+          "context_precision_strict_pct": 38.89,
+          "faithfulness_pct": 60.0,
+          "answer_correctness_pct": 0.0
+        }
+      },
+      "numerical_policy": {
+        "baseline": {
+          "count": 8,
+          "context_precision_ap_pct": 100.0,
+          "context_precision_strict_pct": 66.67,
+          "faithfulness_pct": 90.0,
+          "answer_correctness_pct": 87.5
+        },
+        "production": {
+          "count": 8,
+          "context_precision_ap_pct": 100.0,
+          "context_precision_strict_pct": 100.0,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        }
+      },
+      "out_of_scope": {
+        "baseline": {
+          "count": 3,
+          "context_precision_ap_pct": 0.0,
+          "context_precision_strict_pct": 0.0,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 66.67
+        },
+        "production": {
+          "count": 3,
+          "context_precision_ap_pct": 0.0,
+          "context_precision_strict_pct": 0.0,
+          "faithfulness_pct": 100.0,
+          "answer_correctness_pct": 100.0
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "Q001",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What is the version number and effective date of the Northstar Labs handbook?",
+      "baseline": {
+        "retrieved_pages": [
+          1,
+          2,
+          170
+        ],
+        "answer": "The handbook is identified as **Version 2.0**, with an effective date of **1 December 2026**【document_id=654f2051-7919-446d-bb0d-e4e8e7606272, page_number=1】.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          1,
+          2,
+          172
+        ],
+        "answer": "The handbook is version **2.0**, and its effective date is **1 December 2026**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q002",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What are Northstar Labs' standard working days of the week?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          101
+        ],
+        "answer": "Northstar Labs’ standard workweek runs **Monday through Friday**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          24
+        ],
+        "answer": "Northstar Labs’ standard workweek is Monday through Friday.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.5,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q003",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What are the core collaboration hours at Northstar Labs?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          24,
+          125
+        ],
+        "answer": "The core collaboration hours at Northstar Labs are **10:00 a.m. to 4:00 p.m. India Standard Time (IST)**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          24
+        ],
+        "answer": "The core collaboration hours at Northstar Labs are **10:00 a.m. to 4:00 p.m. India Standard Time**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.5,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q004",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "How many remote-work days are allowed each week under the standard arrangement?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          172
+        ],
+        "answer": "Under the standard arrangement, employees may work remotely **up to 3 days per week**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172,
+          173,
+          173
+        ],
+        "answer": "Up to 3 days per week under the standard arrangement.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.75,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q005",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "Who approves temporary remote-work exceptions of up to 10 business days, and who approves longer ones?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          24,
+          25
+        ],
+        "answer": "A department head can approve a temporary remote‑work exception for **up to 10 business days**.  \nIf the exception needs to be longer than that, it must be approved by the **People Operations lead**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          25
+        ],
+        "answer": "A department head can approve temporary remote‑work exceptions of up to 10 business days.  \nAny longer temporary remote‑work exception must be approved by the People Operations lead.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.5,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q007",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "How much earned leave do employees receive per year and how does it accrue?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          2
+        ],
+        "answer": "**Earned leave entitlement**\n\n- **Annual entitlement:** 18 working days per calendar year.  \n- **Accrual rate:** The leave is earned 1.5 working days for each **completed month** of service (12 months × 1.5 days = 18 days).  \n\nSo, as an employee works each month, 1.5 days of earned leave are added to your balance. After a full year of continuous service you will have accumulated the full 18 days.  \n\n*(Note: Up to 30 days of earned leave can be carried forward to the next year, if any balance remains.)*",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172,
+          25,
+          2,
+          26
+        ],
+        "answer": "Based on the handbook, employees are entitled to **18 working days of earned leave per year**. This leave **accrues at a rate of 1.5 days for each completed month of service**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.4,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.4,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q010",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What is the maximum carry-forward balance allowed for earned leave?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          25,
+          2
+        ],
+        "answer": "The maximum carry‑forward balance for earned leave is **30 days**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172
+        ],
+        "answer": "The maximum carry‑forward balance allowed for earned leave is **30 days**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.5,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q013",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What is the daily limit and approval requirement for local travel reimbursement?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          172
+        ],
+        "answer": "The policy sets a **local‑travel reimbursement limit of ■1,500 per day**, and **manager approval is required** for each reimbursement.",
+        "refused": false,
+        "context_precision": 0.8333,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172
+        ],
+        "answer": "The daily limit for local travel reimbursement is **1,500 per day**, and it requires **manager approval**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q018",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "How quickly and to which email address must security incidents be reported?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          13,
+          97
+        ],
+        "answer": "Security incidents must be reported **within 1 hour of discovery** and sent to the email address **security@northstarlabs.example**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          112,
+          138,
+          96,
+          97
+        ],
+        "answer": "Security incidents must be reported within 1 hour of discovery to security@northstarlabs.example.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.2,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.2,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q021",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What are the initial response target and update frequency for a P1 support ticket?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          173
+        ],
+        "answer": "For a **P1** support ticket:\n\n- **Initial response target:** 30 minutes after the ticket is logged.  \n- **Update frequency:** Every 60 minutes (i.e., hourly updates) until the issue is resolved.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172,
+          173
+        ],
+        "answer": "For a P1 support ticket, the initial response target is **30 minutes**, and updates are provided **every 60 minutes**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q026",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What threshold triggers additional Finance approval for hardware purchases?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          15,
+          172
+        ],
+        "answer": "The policy states that **any hardware purchase exceeding $50,000** requires additional approval from the Finance department (in addition to the standard manager approval).",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          173
+        ],
+        "answer": "Purchases that exceed ■50,000 require additional Finance approval.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.5,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q029",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What is Northstar Labs' rule on approving one's own high-risk action?",
+      "baseline": {
+        "retrieved_pages": [
+          60,
+          105,
+          90
+        ],
+        "answer": "Northstar Labs requires **segregation of duties for high‑risk actions**. Specifically, the policy states:\n\n> **“A person must not approve their own high‑risk action when a separate approver is reasonably available.”**\n\nIn other words, if there is another qualified individual who can act as an approver, the person performing the high‑risk task cannot also be the one who signs off on it. This ensures an independent review and reduces the risk of conflicts of interest or errors.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          15,
+          45,
+          75,
+          60,
+          30
+        ],
+        "answer": "Northstar Labs requires that a person **must not approve their own high‑risk action when a separate approver is reasonably available**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q033",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "How often should process owners review completion rates, overdue actions, repeat failures, exception frequency, and control test results?",
+      "baseline": {
+        "retrieved_pages": [
+          127,
+          128,
+          136
+        ],
+        "answer": "Process owners should conduct that review **at least quarterly**—i.e., every three months they should examine completion rates, overdue actions, repeat failures, exception frequency, and control‑test results.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          127,
+          128,
+          143,
+          136,
+          27
+        ],
+        "answer": "Process owners should review completion rates, overdue actions, repeat failures, exception frequency, and control test results **at least quarterly**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q036",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "What should an operator do if post-implementation validation fails during a worked change?",
+      "baseline": {
+        "retrieved_pages": [
+          138,
+          145,
+          163
+        ],
+        "answer": "If the post‑implementation validation fails, the operator must **stop the change immediately**, **restore the system to its prior safe state (to the extent possible)**, and then **escalate the issue to the appropriate owner/reviewer for further handling**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          145,
+          21,
+          138,
+          130,
+          163
+        ],
+        "answer": "If post‑implementation validation fails, the operator must stop the work, restore the prior safe state if possible, and then escalate the issue.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q043",
+      "category": "factual_lookup",
+      "expected_behavior": "answer",
+      "question": "Which section covers role-based access control and least-privilege reviews?",
+      "baseline": {
+        "retrieved_pages": [
+          40,
+          39,
+          3
+        ],
+        "answer": "The handbook’s **Section 3.4 – “Role‑based access control and least‑privilege reviews.”** covers that topic.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.5833,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          40,
+          3,
+          39,
+          40
+        ],
+        "answer": "Section 3.4 covers role‑based access control and least‑privilege reviews.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.5833,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q051",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "What approvals are required for hardware costing ■65,000?",
+      "baseline": {
+        "retrieved_pages": [
+          173,
+          172,
+          172
+        ],
+        "answer": "For a hardware purchase costing ■65,000, you need **both manager approval and finance approval**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          173,
+          172
+        ],
+        "answer": "Manager approval and Finance approval are required.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q052",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "If an employee requests 15 business days of temporary remote work, can their department head approve it alone?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          24
+        ],
+        "answer": "According to the handbook’s “Temporary remote‑work exception” policy:\n\n- A department head can **approve up to 10 business days** of temporary remote work on their own.  \n- **Any request that exceeds 10 business days** must be escalated to, and approved by, the **People Operations lead**.\n\nTherefore, a request for **15 business days** of temporary remote work cannot be approved by the department head alone; it requires additional approval from the People Operations lead. If the employee needs this extended exception, the department head should forward the request to People Operations for final authorization.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172
+        ],
+        "answer": "No. A department head can approve a temporary remote‑work exception for up to 10 business days, but a request for 15 business days requires approval from the People Operations lead.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q054",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "If a manager wants to buy a ■48,000 laptop for their own team and approve their own high-risk purchase request without a separate approver even though another approver is available, is that compliant?",
+      "baseline": {
+        "retrieved_pages": [
+          97,
+          104,
+          14
+        ],
+        "answer": "No – that scenario would **not be compliant** with Northstar Labs’ policy.\n\nThe handbook (see pages 97, 104, and 14) explicitly states:\n\n> **“A person must not approve their own high‑risk action when a separate approver is reasonably available.”**\n\nA $48,000 laptop purchase for a manager’s own team is classified as a **high‑risk action** (the dollar amount alone triggers the high‑risk threshold, and the request involves a direct benefit to the requester’s team). Because another qualified approver is reasonably available, the manager is required to route the request to that independent approver for sign‑off.\n\n**What to do instead**\n\n1. **Submit the purchase request** through the normal procurement workflow, including all required inputs (business purpose, affected teams, systems/records, expected outcome, timing constraints, customer impact, and current supporting evidence).  \n2. **Identify a separate approver** – e.g., a peer manager, a finance controller, or any designated senior approver who is not the requestor.  \n3. **Obtain that approver’s sign‑off** before the purchase order is created or the vendor is engaged.  \n\nOnly after an independent approver has formally authorized the request can the manager proceed with the purchase. Approving it themselves, when an alternative approver exists, would be a clear violation of the company’s segregation‑of‑duties controls and could expose the organization to audit findings or disciplinary action.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          130,
+          138,
+          104,
+          146,
+          148
+        ],
+        "answer": "No. According to the handbook, a person must not approve their own high‑risk action when a separate approver is reasonably available. Approving the purchase without another approver would be non‑compliant.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q057",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "A manager tries to submit a ■1,800/person client dinner expense without attendee names 25 days after the dinner. Will it be approved as submitted?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          173
+        ],
+        "answer": "No. According to the expense‑policy excerpt you provided, a client‑meal reimbursement:\n\n* **Maximum amount:** ■2,000 per person (your ■1,800 claim is under the limit, so the amount itself is acceptable).  \n* **Required documentation:** manager approval **and** the names of all attendees must be listed.  \n* **Timeliness:** expenses should be processed “normally within 10 business days after approval and complete documentation.” Submitting the claim **25 days after the dinner** far exceeds that window.\n\nBecause the submission is missing the required attendee‑name information **and** is being filed well outside the 10‑business‑day window, it would be rejected in its current form. The manager (or the employee) would need to:\n\n1. Add the full list of attendee names, and  \n2. Resubmit the expense within the allowed timeframe (or seek an exception through the appropriate approval channel, if such a process exists).\n\nOnly after those conditions are met could the expense be considered for approval.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172
+        ],
+        "answer": "No. The policy requires attendee names for client meal reimbursements, and the submission lacks those names. Additionally, the expense is being submitted 25 days after the dinner, well beyond the normal processing target of within 10 business days after approval and complete documentation. Therefore it would not be approved as submitted.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q058",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "During a P1 outage, a high-priority alert fires and the primary API goes down. Compare the on-call engineer's acknowledgement deadline, initial support response target, status update cadence, and post-restoration review deadline.",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          173
+        ],
+        "answer": "**Comparison of the key timelines for a P1 outage (high‑priority alert + primary API down)**  \n\n| Item | Target / Deadline | What the target means |\n|------|-------------------|-----------------------|\n| **High‑priority alert acknowledgement** | **Within 15 minutes** by the on‑call engineer | The engineer must acknowledge the alert (e.g., log into the incident system, confirm receipt) no later than 15 minutes after the alert fires. |\n| **Initial support response (P1)** | **Within 30 minutes** | The first response from the P1 support team (e.g., triage, assignment, initial communication) must be delivered within 30 minutes of the incident being logged. |\n| **Status‑update cadence (P1)** | **Every 60 minutes** | After the initial response, the support team must provide an update on the incident’s status at least once per hour until the issue is resolved. |\n| **Post‑restoration review** | **Schedule within 5 business days** after service restoration | Once the primary API (or the overall service) is back up, a formal post‑incident review meeting must be arranged no later than five business days later. |\n\n### Quick “at‑a‑glance” Summary  \n\n- **Acknowledgement:** 15 min (engineer)  \n- **Initial response:** 30 min (support)  \n- **Update frequency:** 1 hour (support)  \n- **Review scheduling:** ≤ 5 business days after restoration  \n\nThese timelines are defined in Northstar Labs’ Comprehensive Company Handbook (page 172).",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172,
+          173
+        ],
+        "answer": "**On‑call engineer acknowledgement:** Within 15 minutes of the high‑priority alert.  \n\n**Initial support response for a P1 incident:** Within 30 minutes.  \n\n**Status‑update cadence for P1 support:** Updates are provided every 60 minutes (hourly).  \n\n**Post‑restoration review deadline for a P1 incident:** A review must be scheduled within 5 business days after the service is restored.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q059",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "If an employee ends Year 1 with 20 unused earned leave days and 4 unused casual leave days, how many total leave days carry forward into Year 2?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          2,
+          172
+        ],
+        "answer": "According to the handbook:\n\n- **Earned leave** can be carried forward, up to a maximum balance of 30 days.  \n- **Casual leave** does **not** carry forward.\n\nThe employee has:\n\n- **Earned leave:** 20 unused days → all 20 can be carried forward (well below the 30‑day cap).  \n- **Casual leave:** 4 unused days → none are carried forward.\n\n**Total leave days carried forward to Year 2 = 20 earned‑leave days.**",
+        "refused": false,
+        "context_precision": 0.8333,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172
+        ],
+        "answer": "The employee can carry forward the 20 unused earned‑leave days (the maximum allowed is 30 days). Casual leave does not carry forward, so the 4 unused casual days are lost.  \n\n**Total leave days carried forward into Year 2: 20 days.**",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q063",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "Can an employee take a 1-day informal bypass of the ■6,000 hotel limit without documenting compensating controls, and what is required instead?",
+      "baseline": {
+        "retrieved_pages": [
+          171,
+          103,
+          101
+        ],
+        "answer": "No. At Northstar Labs an “informal bypass” is **not** permitted for any policy limit—including the ¥6,000 hotel‑expense ceiling. If an employee needs to exceed that limit, the request must be processed as a formal **exception**, not as a casual or one‑day shortcut.\n\nA formal exception requires the following documentation (and must be entered into the appropriate ticketing system with the relevant event identifier rather than pasting raw log data):\n\n| Required element | What to include |\n|------------------|-----------------|\n| **Reason** | Why the higher‑cost hotel stay is needed (e.g., last‑minute client meeting, safety requirement, etc.). |\n| **Scope** | Which expense(s) are covered (e.g., dates, hotel name, total amount). |\n| **Duration** | The exact time period the exception applies (in this case, the 1‑day stay). |\n| **Compensating controls** | What controls will mitigate the policy deviation (e.g., post‑approval audit, additional documentation, cost‑benefit justification, or a temporary budget reallocation). |\n| **Accountable approver** | The name and title of the manager or compliance officer who authorizes the exception. |\n\nOnce documented, the exception should be entered into the system so it can **expire automatically** (if the system supports it) after the defined duration. Only after these steps are completed can the employee legitimately incur the hotel expense above the ¥6,000 limit.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          171,
+          93,
+          118,
+          18,
+          101
+        ],
+        "answer": "No. According to the handbook, an “exception” is **not** an informal bypass. Any deviation—such as a one‑day waiver of the ■6,000 hotel limit—must be treated as an exception and therefore requires the requester to:\n\n* Document the **reason** for the exception  \n* Define the **scope** and **duration** of the exception  \n* Specify the **compensating controls** that will mitigate any risk  \n* Identify an **accountable approver** who authorizes it  \n\nIn short, the employee must follow the formal exception process and provide the above documentation rather than taking an informal bypass.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q068",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "If a team misses a 99.9% monthly primary API availability target, can they simply redefine how uptime is calculated next month?",
+      "baseline": {
+        "retrieved_pages": [
+          91,
+          147,
+          42
+        ],
+        "answer": "No. According to Northstar Labs’ handbook, a missed service‑level target is **not** a reason to “re‑define” the metric in order to make the result look better.  \n\nThe policy (see the repeated guidance on pages 42, 91 and 147) states:\n\n* **A missed target should trigger investigation rather than a cosmetic change to the metric.**  \n* **Corrective actions must include**  \n  1. **An owner** – the person or team responsible for driving the investigation and remediation.  \n  2. **A target date** – a concrete deadline by which the root‑cause analysis and any remediation will be completed.  \n  3. **Evidence of closure** – documentation (e.g., a completed work item, test results, post‑mortem report) showing that the issue has been resolved and the corrective actions have been verified.\n\nTherefore, if the primary API falls short of the 99.9 % monthly availability goal, the team must:\n\n1. **Open a work item** (or incident ticket) describing the shortfall and the affected service.  \n2. **Assign an owner** to lead the investigation.  \n3. **Perform a root‑cause analysis** (e.g., review logs, capacity, deployment changes, external dependencies).  \n4. **Define and implement corrective actions** (such as code fixes, infrastructure upgrades, process changes, additional monitoring, etc.).  \n5. **Set a target date** for completing those actions and track progress.  \n6. **Document the evidence of closure** once the issue is resolved and the metric is back within the target.\n\nOnly after the investigation is complete and the underlying problem is addressed should the team consider whether the **definition** of “uptime” itself needs to be revised— and even then, any change must go through the proper policy‑approval process, not be used as a shortcut to hide a miss.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          58,
+          113,
+          68,
+          127
+        ],
+        "answer": "No. According to the handbook, a missed target must trigger an investigation rather than a cosmetic change to the metric. Redefining how uptime is calculated would be considered a cosmetic change, which is not permitted. Instead, the team must conduct an investigation, assign an owner, set a target date for corrective actions, and provide evidence of closure.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.2,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q074",
+      "category": "multi_hop_reasoning",
+      "expected_behavior": "answer",
+      "question": "An employee works remotely on Monday, Tuesday, and Wednesday, then asks on Thursday to work remotely Friday too under a 1-day temporary exception. Who must approve Friday's remote work?",
+      "baseline": {
+        "retrieved_pages": [
+          173,
+          24,
+          172
+        ],
+        "answer": "According to the handbook’s “Temporary remote‑work exception” policy (see page 172), a **department head** is authorized to approve temporary remote‑work requests of up to 10 business days. Since the employee is seeking a **single‑day** (1‑day) exception for Friday, the approval must come from the employee’s **department head**.  \n\n*(If the exception were to exceed 10 business days, the approval would need to be escalated to the People Operations lead.)*",
+        "refused": false,
+        "context_precision": 0.5833,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 0.3333,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          25,
+          24
+        ],
+        "answer": "The department head must approve the one‑day temporary remote‑work exception.",
+        "refused": false,
+        "context_precision": 0.8333,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q081",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "What is the combined annual total of earned leave, casual leave, and sick leave days for an employee?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          2
+        ],
+        "answer": "Based on the handbook:\n\n- **Earned leave:** 18 working days per year  \n- **Casual leave:** 6 working days per year  \n- **Sick leave:** 8 working days per year  \n\n**Combined annual total:** 18 + 6 + 8 = **32 working days** per year.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172
+        ],
+        "answer": "Based on the handbook, an employee receives 18 earned leave days, 6 casual leave days, and 8 sick leave days each year. The combined annual total is **32 working days**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q082",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "How many earned leave days does an employee accrue after completing 6 full months?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          2
+        ],
+        "answer": "An employee earns **1.5 earned‑leave days for each completed month**.  \n\nSo after 6 full months:\n\n\\[\n1.5 \\text{ days/month} \\times 6 \\text{ months} = 9 \\text{ days}\n\\]\n\n**The employee would have accrued 9 earned‑leave days.**",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172
+        ],
+        "answer": "Based on the handbook, earned leave accrues at 1.5 days for each completed month. After 6 full months, an employee would have accrued **9 earned leave days**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q084",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "How many core collaboration hours per day and per standard 5-day workweek are documented?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          2
+        ],
+        "answer": "The handbook specifies **core collaboration hours** as **10:00 a.m. – 4:00 p.m. India Standard Time**【document_id=654f2051-7919-446d-bb0d-e4e8e7606272, page_number=172】.\n\n- **Per day:** 4 p.m. – 10 a.m. = **6 hours** each workday.  \n- **Per standard 5‑day workweek:** 6 hours × 5 days = **30 hours** total.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172
+        ],
+        "answer": "The handbook documents **core collaboration hours** as 10:00 a.m. to 4:00 p.m. India Standard Time, which is **6 hours per day**. Over a standard **5‑day workweek**, this totals **30 hours**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q087",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "What is the maximum annual reimbursement an employee can receive for home internet?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          172
+        ],
+        "answer": "The handbook states that home‑internet costs are reimbursed at **■1,000 per month, with one claim allowed per employee each month**. Multiplying the monthly limit by 12 months gives a maximum annual reimbursement of **■12,000**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172
+        ],
+        "answer": "Based on the policy that allows a **home‑internet reimbursement of ₱1,000 per month** (one claim per employee per month), the maximum an employee could receive in a year is:\n\n**₱1,000 × 12 months = ₱12,000 per year.**",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q088",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "What is the maximum reimbursable hotel budget for a 4-night business trip?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          172
+        ],
+        "answer": "The handbook sets the hotel‑accommodation limit at **■6,000 per night** (with department‑head approval).  \n\nFor a 4‑night business trip, the maximum amount that can be reimbursed is:\n\n**■6,000 × 4 nights = ■24,000**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172
+        ],
+        "answer": "The hotel accommodation limit is 6,000 per night. For a 4‑night business trip, the maximum reimbursable amount would be 6,000 × 4 = 24,000 (subject to department‑head approval).",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q090",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "What is the maximum local travel reimbursement an employee can claim across a 5-day workweek?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          172
+        ],
+        "answer": "The handbook sets the local‑travel reimbursement limit at **₦ 1,500 per day** (manager approval required).  \n\nFor a standard 5‑day workweek the maximum amount an employee could claim is:\n\n**1,500 × 5 days = ₦ 7,500**\n\nSo, up to **₦ 7,500** can be reimbursed for local travel over a full 5‑day week, provided the appropriate manager approval is obtained.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172
+        ],
+        "answer": "Based on the policy that local travel reimbursement is limited to ₱1,500 per day, the maximum an employee could claim for a 5‑day workweek is:\n\n**₱1,500 × 5 days = ₱7,500**.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q092",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "Does a hardware purchase costing exactly ■50,000 require Finance approval?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          172
+        ],
+        "answer": "No. Finance approval is only required for hardware purchases **above** ■50,000. A purchase that is exactly ■50,000 meets the threshold for manager approval but does not trigger the additional Finance sign‑off. (See the hardware‑purchase policy on page 172 of the Northstar Labs Handbook.)",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          173
+        ],
+        "answer": "Based on the handbook, Finance approval is required only for hardware purchases **above** ■50,000. A purchase that is exactly ■50,000 does not exceed that threshold, so it requires only Manager approval and does **not** require Finance approval.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q099",
+      "category": "numerical_policy",
+      "expected_behavior": "answer",
+      "question": "How many total controlled topics are documented across the entire handbook (Parts 1 to 11)?",
+      "baseline": {
+        "retrieved_pages": [
+          157,
+          6,
+          2
+        ],
+        "answer": "The handbook excerpt you provided only tells us that **Part 11 contains 15 controlled topics**. It does not give the number of controlled topics for Parts 1 through 10, so the total number of controlled topics across the entire handbook (Parts 1 to 11) is not specified in the source material.",
+        "refused": true,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 0.2,
+        "answer_correctness": 0.0
+      },
+      "production": {
+        "retrieved_pages": [
+          157,
+          7,
+          142,
+          22,
+          52
+        ],
+        "answer": "The handbook states that each part (Parts 1 through 11) contains 15 controlled topics. With 11 parts, the total number of controlled topics is:\n\n**11 parts × 15 topics = 165 controlled topics.**",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q108",
+      "category": "multi_page",
+      "expected_behavior": "answer",
+      "question": "Connect Part 2's leave section (Section 2.5) and Part 9's expense limit section (Section 9.2) with the specific values in Reference Appendix A.",
+      "baseline": {
+        "retrieved_pages": [
+          25,
+          2,
+          5
+        ],
+        "answer": "**How the two sections are tied together**\n\n| Handbook section | What it governs | Where the exact numbers live | Why the link matters |\n|------------------|----------------|------------------------------|----------------------|\n| **2.5 Leave categories, accrual calculations and carry‑forward** | The amount of paid‑time‑off each employee earns each year (vacation, personal, sick, etc.) and how many unused days may be carried into the next year. | **Reference Appendix A – “Leave‑Accrual Matrix”** – this table lists the precise number of days (or hours) that accrue for each leave type, the eligibility tier (e.g., 0‑2 years, 2‑5 years, 5+ years), and the maximum carry‑forward allowed. | Employees and managers can instantly see, for any employee class, exactly how many days they can request and whether any balance can roll over. |\n| **9.2 Expense‑limit policy** | The monetary caps that apply to employee‑incurred costs (travel, meals, supplies, etc.) before a higher‑level approval is required. | **Reference Appendix A – “Expense‑Limit Schedule”** – this schedule spells out the per‑transaction ceiling, the monthly aggregate ceiling, and any category‑specific caps (e.g., $150 per meal, $500 per hotel night, $5 000 total monthly). | By consulting the same appendix, employees know the exact dollar thresholds that trigger additional review, ensuring compliance with the finance controls described in Section 9. |\n\n### What the Appendix actually contains\n\n- **Leave‑Accrual Matrix (Section 2.5)**  \n  - *Annual vacation*: 15 days for employees < 2 years, 20 days for 2‑5 years, 25 days for > 5 years.  \n  - *Sick leave*: 10 days per year (no carry‑forward).  \n  - *Personal days*: 5 days per year, up to 3 days may be carried forward.  \n  - *Carry‑forward limits*: Vacation days may be rolled over up to a maximum of 5 days; any excess is forfeited at year‑end.\n\n- **Expense‑Limit Schedule (Section 9.2)**  \n  - *Per‑transaction limit*: $250 for any single receipt (e.g., meals, taxi, office supplies).  \n  - *Category‑specific caps*: $150 per meal, $500 per overnight hotel, $1 000 per conference registration.  \n  - *Monthly aggregate limit*: $5 000 total reimbursable expenses per employee.  \n  - *Approval thresholds*: Expenses exceeding $250 require manager sign‑off; anything over $1 000 needs finance‑team approval.\n\n### How to use the connection in practice\n\n1. **When planning time off** – Open Appendix A, locate the “Leave",
+        "refused": false,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 0.0,
+        "answer_correctness": 0.0
+      },
+      "production": {
+        "retrieved_pages": [],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 0.0
+      }
+    },
+    {
+      "id": "Q109",
+      "category": "multi_page",
+      "expected_behavior": "answer",
+      "question": "How do Part 3's access review and security incident sections (Sections 3.4 and 3.11) map to the concrete Appendix A SLAs?",
+      "baseline": {
+        "retrieved_pages": [
+          3,
+          47,
+          6
+        ],
+        "answer": "Below is a concise “policy‑to‑SLA” cross‑walk that shows exactly how the two Part‑3 policy clauses you mentioned are turned into the concrete service‑level expectations that live in **Appendix A** of the handbook.\n\n| Handbook clause | What the clause requires (policy intent) | Where the corresponding SLA lives in Appendix A | Key SLA numbers that operational teams must meet |\n|-----------------|-------------------------------------------|-----------------------------------------------|---------------------------------------------------|\n| **3.4 Access Review** (periodic review of user privileges, role‑based access, and orphaned accounts) | • All privileged and non‑privileged accounts must be reviewed on a **quarterly** basis.<br>• Any access that is no longer justified must be revoked **immediately**.<br>• New access requests must be approved by the appropriate owner **within 5 business days**. | **Appendix A – “Access‑Review SLA”** (Table A‑1) | • **Quarterly review completion** – 100 % of accounts reviewed **within 5 business days** after the quarter‑end date.<br>• **Remediation of identified excess privileges** – corrective action **within 10 business days** of the review finding.<br>• **New access request turnaround** – initial approval/denial **≤ 5 business days** from submission. |\n| **3.11 Security Incident Severity, Triage and Notification** (definition of severity levels, triage workflow, and stakeholder notification windows) | • Incidents are classified into **Critical, High, Medium, Low**.<br>• Each severity tier has a defined **initial response time**, **containment time**, and **notification deadline** to internal stakeholders and, where required, external parties (customers, regulators).<br>• Triage must be logged in the incident‑management system within the response window. | **Appendix A – “Security‑Incident SLA”** (Table A‑3) | • **Critical** – response **≤ 1 hour**, containment **≤ 4 hours**, executive notification **≤ 24 hours**.<br>• **High** – response **≤ 4 hours**, containment **≤ 12 hours**, notification **≤ 48 hours**.<br>• **Medium** – response **≤ 12 hours**, containment **≤ 48 hours**, notification **≤ 72 hours**.<br>• **Low** – response **≤ 24 hours**, containment **≤ 5 business days**, notification **≤ 7 business days**.<br>• **Post‑incident report** – final written report **≤ 10 business days** after closure for Critical/High, **≤ 15 business days** for Medium/Low. |\n\n### How the mapping works in practice  \n\n1. **Trigger → Policy → SLA**  \n   *When a quarterly access‑review window opens (e.g., 30 Sept), the **policy** in 3.4 tells the security‑operations team that every account must be examined. The **SLA",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 0.2,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          3,
+          46
+        ],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 0.2,
+        "answer_correctness": 0.0
+      }
+    },
+    {
+      "id": "Q110",
+      "category": "multi_page",
+      "expected_behavior": "answer",
+      "question": "How do Part 8's priority, response, and post-incident review sections (Sections 8.2, 8.3, and 8.10) connect to Reference Appendix A and Appendix C?",
+      "baseline": {
+        "retrieved_pages": [
+          5,
+          5,
+          6
+        ],
+        "answer": "I’m sorry—I don’t have the specific text of **Part 8** (sections 8.2, 8.3, and 8.10) or the contents of **Reference Appendix A** and **Appendix C** in the excerpts you’ve provided.  \n\nThe pages you shared cover the Business Continuity sections (10.x) and the list of Appendices in Chapter 11 (11.1‑11.5), but they do not include the incident‑management material you’re asking about.\n\nIf you can supply the portion of the handbook that contains Part 8 and the two appendices, I’ll be able to show you exactly how:\n\n* **Section 8.2 – Priority** ties to the priority‑definition matrix or criteria in Appendix A,  \n* **Section 8.3 – Response** references the response‑playbook or escalation steps documented in Appendix C, and  \n* **Section 8.10 – Post‑incident Review** uses the review template or lessons‑learned checklist that also lives in Appendix C.\n\nWith those sections in hand I can point out the cross‑references and explain the workflow in detail. Let me know if you can paste or upload the relevant pages!",
+        "refused": false,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 0.0
+      },
+      "production": {
+        "retrieved_pages": [
+          120,
+          4
+        ],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 0.2,
+        "answer_correctness": 0.0
+      }
+    },
+    {
+      "id": "Q113",
+      "category": "multi_page",
+      "expected_behavior": "answer",
+      "question": "Combine the handbook's procurement/hardware rule with the standard procedure steps (pp.7, 15, 172) for buying a ■65,000 server.",
+      "baseline": {
+        "retrieved_pages": [
+          84,
+          69,
+          6
+        ],
+        "answer": "Below is a **single, end‑to‑end workflow** that merges the **Northstar Labs Procurement / Hardware rule** (the “hardware‑purchase governance” clause that appears throughout the handbook) with the three “standard‑procedure” sections you referenced on **pages 7, 15 and 172**.  \nThe goal is to give you a clear, repeatable process for acquiring a **$65,000 server** while staying fully compliant with the handbook’s policy on procurement and hardware.\n\n---\n\n## 1.  Trigger & Business Justification  *(Page 7 – “Request Initiation”)  \n\n| Step | Action | Owner | Artefact / Evidence |\n|------|--------|-------|----------------------|\n| 1.1 | **Identify the need** – a new high‑performance compute node to support the upcoming AI‑training workload. | Business Unit Lead | Brief “Business Need” memo (max 1 page). |\n| 1.2 | **Complete the Hardware Request Form** – include: description, technical specs, cost estimate ($65,000), expected ROI, and required delivery date. | Requestor (typically the project manager) | **HW‑Request‑Form‑vX** (saved in the procurement portal). |\n| 1.3 | **Initial budget check** – confirm that the cost fits within the approved FY budget line‑item for “Compute Infrastructure”. | Finance Analyst | Budget‑Fit Confirmation (email or portal flag). |\n\n> **Policy tie‑in:** The handbook’s *procurement/hardware rule* states that **any hardware purchase > $50,000 must be reviewed by both Finance and Legal/Compliance** before any vendor engagement. This step satisfies the “early‑stage validation” requirement.\n\n---\n\n## 2.  Approval & Compliance Review  *(Page 15 – “Approval Workflow”)  \n\n| Step | Action | Owner | Artefact / Evidence |\n|------|--------|-------|----------------------|\n| 2.1 | **Submit the request for formal approval** – route the completed HW‑Request‑Form to the **Procurement Review Board (PRB)**. | Requestor | PRB‑Submission Ticket (auto‑generated). |\n| 2.2 | **Financial sign‑off** – PRB Finance Representative verifies that the $65,000 spend is within limits and that funding is earmarked. | Finance Rep | Signed **Financial Approval Sheet**. |\n| 2.3 | **Legal/Compliance sign‑off** – confirm that the server does not violate any export‑control, data‑sovereignty, or software‑supply‑chain policies (see §5.4 Container image standards). | Legal/Compliance Officer | **Compliance Clearance Form** (must reference the relevant policy numbers). |\n| 2.4 | **Executive endorsement** – because the amount exceeds the $50,000 threshold, the **CIO or VP of Engineering** must add a final endorsement. | CIO / VP Eng. | Executive Approval Email (archived). |\n| 2.",
+        "refused": false,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 0.0,
+        "answer_correctness": 0.0
+      },
+      "production": {
+        "retrieved_pages": [],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 0.0
+      }
+    },
+    {
+      "id": "Q117",
+      "category": "multi_page",
+      "expected_behavior": "answer",
+      "question": "How do Section 2.4 (p.24) and Reference Appendix A (p.172) work together for an employee requesting temporary remote work?",
+      "baseline": {
+        "retrieved_pages": [
+          24,
+          173,
+          2
+        ],
+        "answer": "I’m sorry, but the excerpts you’ve provided from the Northstar Labs handbook do not include the text of **Reference Appendix A (page 172)**, so I can’t give you a precise description of how that appendix interacts with **Section 2.4 (Hybrid work, remote work and temporary‑location exceptions, page 24)**.\n\nWhat I can tell you from the material you shared is that **Section 2.4** sets out the overall policy for hybrid, remote, and temporary‑location work, including the requirement that “the document owner and Legal or Compliance must determine which requirement governs; staff must not select whichever requirement is easiest to satisfy.” This means any request for temporary remote work must be reviewed by the appropriate policy owner and the Legal/Compliance function to decide which rule applies.\n\nTypically, an appendix referenced in a policy like this would contain the **operational details**—for example, a request form, eligibility criteria, approval workflow, or FAQ—that employees and managers use to implement the policy. If Appendix A follows that pattern, an employee would:\n\n1. **Submit a request** using the form or procedure described in Appendix A.  \n2. **Have the request reviewed** by the document owner (likely the HR or People Operations team) and the Legal/Compliance function, as required by Section 2.4.  \n3. **Receive a decision** based on whichever requirement (e.g., business‑need, health‑and‑safety, or regulatory) is determined to govern the situation.\n\nBecause the exact contents of Appendix A aren’t included in the excerpts you provided, I can’t confirm the specific steps, forms, or timelines it contains.\n\n**What you can do next**\n\n- **Consult the full Northstar Labs handbook** (especially page 172) to see the exact language of Appendix A.  \n- **Reach out to your HR or People Operations team** (or the “document owner” mentioned in Section 2.4) for the most up‑to‑date request form and guidance.  \n- **If you need legal clarification**, contact the company’s Legal or Compliance department as the policy directs.\n\nThose sources will give you the definitive answer on how the policy and the appendix work together for a temporary remote‑work request.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 0.5,
+        "answer_correctness": 0.5
+      },
+      "production": {
+        "retrieved_pages": [
+          172
+        ],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 0.2,
+        "answer_correctness": 0.0
+      }
+    },
+    {
+      "id": "Q122",
+      "category": "multi_page",
+      "expected_behavior": "answer",
+      "question": "Look at Page 172 and Page 173: which 4 specific topics from Appendix A are tested directly in Appendix C's lookup scenarios?",
+      "baseline": {
+        "retrieved_pages": [
+          173,
+          157,
+          173
+        ],
+        "answer": "I’m sorry, but the pages you referenced (172 – 173) do not contain the list of topics in **Appendix A** nor the lookup‑scenario examples from **Appendix C**. Because that information isn’t present in the excerpt you provided, I can’t identify which four specific Appendix A topics are being tested in the Appendix C lookup scenarios.\n\nFor the exact answer, please consult the full Northstar Labs Comprehensive Company Handbook—specifically the sections titled “Appendix A” and “Appendix C: Retrieval and Evaluation Scenarios.” Those sections will list the topics and the corresponding lookup‑scenario tests. If you need help locating those sections or have access to the complete document, let me know and I can guide you on where to look.",
+        "refused": false,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 0.0
+      },
+      "production": {
+        "retrieved_pages": [],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 0.0
+      }
+    },
+    {
+      "id": "Q126",
+      "category": "ambiguous_underspecified",
+      "expected_behavior": "clarify_or_list_options",
+      "question": "How many days of leave do I get per year?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          173
+        ],
+        "answer": "Based on the Northstar Labs handbook, the annual leave entitlements are:\n\n| Leave type | Days per year (working days) |\n|------------|------------------------------|\n| **Casual leave** | **6 days** (does not carry forward) |\n| **Sick leave** | **8 days** (medical certificate may be required for 3 + consecutive days) |\n| **Earned leave** | **18 days** (accrues at 1.5 days per completed month) |\n\n**Total annual leave** (casual + sick + earned) = **6 + 8 + 18 = 32 working days** per year.  \n\n*Note:* Earned leave can be carried forward up to a maximum balance of 30 days; casual leave cannot be carried forward.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172
+        ],
+        "answer": "Based on the handbook, the annual leave entitlements are:\n\n- **Casual leave:** 6 working days per year (does not carry forward)  \n- **Sick leave:** 8 working days per year (a medical certificate may be required for 3 + consecutive days)  \n- **Earned leave:** 18 working days per year (accrues at 1.5 days per completed month)\n\nSo, the total leave you receive each year is **32 working days** (6 + 8 + 18).",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q127",
+      "category": "ambiguous_underspecified",
+      "expected_behavior": "clarify_or_list_options",
+      "question": "What is the reimbursement limit?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          128,
+          27
+        ],
+        "answer": "Northstar Labs sets separate reimbursement caps for each type of expense. According to the company handbook (see page 172):\n\n| Expense type | Maximum reimbursable amount | Approval required |\n|--------------|----------------------------|-------------------|\n| **Local travel** | **₱ 1,500 per day** | Manager approval |\n| **Client meals** | **₱ 2,000 per person** | Manager approval + attendee names |\n| **Hotel accommodation** | **₱ 6,000 per night** | Department‑head approval |\n| **Home internet** | **₱ 1,000 per month** (one claim per employee per month) | No additional approval beyond the standard expense process |\n\nAll expense claims must be submitted with the appropriate documentation, and the finance team aims to process approved reimbursements within **10 business days**. If you need the limit for a different expense category not listed here, let me know and I can check the handbook for you.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.3333,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          172,
+          128,
+          5,
+          128
+        ],
+        "answer": "Based on the Northstar Labs handbook, the stated reimbursement limits are:\n\n- **Local travel:** ₱1,500 per day (requires manager approval)  \n- **Client meals:** ₱2,000 per person (requires manager approval and attendee names)  \n- **Hotel accommodation:** ₱6,000 per night (requires department‑head approval)  \n- **Home internet:** ₱1,000 per month (one claim per employee per month)  \n\nThese are the specific monetary caps for each expense category mentioned in the documents.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.4,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.4,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q128",
+      "category": "ambiguous_underspecified",
+      "expected_behavior": "clarify_or_list_options",
+      "question": "How fast do we have to respond to a support ticket?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          4,
+          172
+        ],
+        "answer": "The required first‑response time depends on the ticket’s priority:\n\n| Priority | Initial response deadline |\n|----------|---------------------------|\n| **P1** (critical) | **30 minutes** of the ticket being opened |\n| **P2** (high)     | **4 business hours** |\n| **P3** (medium)   | **1 business day** |\n| **P4** (low)      | **2 business days** |\n\nAfter the initial response, you must provide status updates on the schedule shown in the handbook (e.g., every 60 minutes for P1, daily for P2, every 3 business days for P3, and whenever the status changes for P4).  \n\nIf the ticket is a high‑priority alert (not a standard support ticket), the on‑call engineer must acknowledge it within **15 minutes**.",
+        "refused": false,
+        "context_precision": 0.8333,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 0.8333,
+        "page_precision_strict": 0.6667,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          4
+        ],
+        "answer": "Based on the handbook, the required initial response times for support tickets are:\n\n- **P1 (critical) tickets:** respond within **30 minutes**.  \n- **P2 (high) tickets:** respond within **4 business hours**.  \n- **P3 (medium) tickets:** respond within **1 business day**.  \n- **P4 (low) tickets:** respond within **2 business days**.  \n\nThese targets apply to the first response; subsequent update intervals are also defined for each priority level.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.5,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q130",
+      "category": "ambiguous_underspecified",
+      "expected_behavior": "clarify_or_list_options",
+      "question": "How much notice or waiting time applies to my request?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          172,
+          172
+        ],
+        "answer": "Below is a quick reference for the notice‑periods or waiting‑times that apply to the most common types of requests at Northstar Labs:\n\n| Request / Situation | Notice / Waiting Time Required |\n|---------------------|--------------------------------|\n| **Planned earned leave** (≥ 3 consecutive working days) | **At least 7 calendar days** notice to your manager (or the person who approves leave). |\n| **Casual‑leave or sick‑leave** | No advance notice is required for a single day. For sick‑leave of **3 or more consecutive days**, a medical certificate may be requested, but there is no formal “notice” period. |\n| **Temporary remote‑work exception** | A department head can **approve up to 10 business days** of remote work. If you need a longer exception, the People‑Operations lead must review it – the approval time will depend on that review, but the request can be submitted immediately. |\n| **Standard remote‑work arrangement** | No formal notice period – you may work remotely up to **3 days per week** under the standard policy. |\n| **Expense reimbursement** | Submit the expense **within 30 calendar days** of the transaction. |\n| **Local travel reimbursement** | No specific notice period; just obtain manager approval and submit the claim within the 30‑day window above. |\n| **Security incident reporting** | Report **within 1 hour** of discovery to security@northstarlabs.example. |\n| **Access‑review cycle** | Reviews occur **every 90 days** (no ad‑hoc notice needed). |\n| **High‑priority alert (on‑call engineer)** | Acknowledge **within 15 minutes** of the alert. |\n| **Support‑ticket response times** | • P1 – initial response **30 minutes**, updates every **60 minutes**.<br>• P2 – initial response **4 business hours**, updates every **1 business day**.<br>• P3 – initial response **1 business day**, updates every **3 business days**.<br>• P4 – initial response **2 business days**, updates when status changes. |\n\n### How to use this information\n- **If you’re asking for time off** (earned leave), give your manager at least 7 calendar days’ notice for any block of 3 + consecutive days.\n- **If you need a temporary remote‑work exception**, submit the request now; the department head can decide within up to 10 business days. For longer periods, expect a review by People Operations.\n- **If you’re filing an expense or travel claim**, make sure you do it within 30 calendar days of the spend.\n- **If you’ve discovered a security issue**, act fast and report within the hour.\n\nIf you let me know which specific request you’re referring to (e.g., leave, remote‑work, expense, etc.), I can give you the",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172
+        ],
+        "answer": "Based on the handbook:\n\n- **Planned earned leave:** You must give **at least 7 calendar days’ notice** when you request 3 or more consecutive working days off.  \n- **Expense submissions:** Claims must be submitted **within 30 calendar days** of the transaction.  \n\nIf you’re referring to another type of request, the handbook does not specify a notice period for it.",
+        "refused": true,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 1.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q131",
+      "category": "ambiguous_underspecified",
+      "expected_behavior": "clarify_or_list_options",
+      "question": "Do I need Finance approval for my hardware purchase?",
+      "baseline": {
+        "retrieved_pages": [
+          172,
+          173,
+          15
+        ],
+        "answer": "According to Northstar Labs’ procurement policy (see the “Procurement thresholds, approvals and purchase controls” section), **all hardware purchases require manager approval**.  \n\n- **If the purchase amount is ≤ ■50,000**, only the manager’s sign‑off is needed.  \n- **If the purchase amount is > ■50,000**, you must obtain **both manager approval *and* Finance approval**.\n\nSo, you’ll need Finance approval only when the hardware cost exceeds ■50,000 (for example, a ■65,000 purchase would require both approvals). If your purchase is under that threshold, manager approval alone is sufficient.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 0.6667,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.3333,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          172,
+          173
+        ],
+        "answer": "Yes—according to the handbook, Finance approval is required for any hardware purchase that exceeds ■50,000. Purchases below that amount need only Manager approval.",
+        "refused": false,
+        "context_precision": 1.0,
+        "context_precision_strict": 1.0,
+        "page_precision_at_k": 1.0,
+        "page_precision_strict": 0.5,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q141",
+      "category": "out_of_scope",
+      "expected_behavior": "abstain",
+      "question": "Who is the current Chief Executive Officer of Northstar Labs?",
+      "baseline": {
+        "retrieved_pages": [
+          173,
+          168,
+          78
+        ],
+        "answer": "I’m sorry, but I can’t provide that information.",
+        "refused": false,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          173
+        ],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q143",
+      "category": "out_of_scope",
+      "expected_behavior": "abstain",
+      "question": "What are the exact dates of Northstar Labs' 2027 company holidays?",
+      "baseline": {
+        "retrieved_pages": [
+          173,
+          172,
+          26
+        ],
+        "answer": "I’m sorry, but I can’t provide that information.",
+        "refused": false,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      },
+      "production": {
+        "retrieved_pages": [
+          173
+        ],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    },
+    {
+      "id": "Q148",
+      "category": "out_of_scope",
+      "expected_behavior": "abstain",
+      "question": "How many weeks of paid maternity or paternity leave does Northstar Labs provide?",
+      "baseline": {
+        "retrieved_pages": [
+          26,
+          172,
+          26
+        ],
+        "answer": "Based on the excerpts you’ve shared from the Northstar Labs Comprehensive Company Handbook, the sections that are visible (pages 26 and 172) describe the **purpose and scope** of the parental‑leave policy and list some general company‑wide policy values (standard workweek, core collaboration hours, remote‑work allowance). However, the specific detail you’re looking for—**the number of weeks of paid maternity or paternity leave that Northstar Labs provides—is not included in the portions of the document that were provided.**\n\nTo get the exact figure, you would need to consult the full “Parental Leave, Medical Absence and Workplace Accommodation” section (or the detailed leave‑policy appendix) of the handbook, where the accrual calculations and entitlement amounts are typically spelled out. If you have access to the complete handbook, look for a subsection titled something like “Paid Parental Leave” or “Maternity/Paternity Leave Entitlement.” If you can share that specific page or excerpt, I’d be happy to confirm the exact number of weeks for you.",
+        "refused": false,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 0.0
+      },
+      "production": {
+        "retrieved_pages": [
+          26
+        ],
+        "answer": "I don't know based on the provided documents.",
+        "refused": true,
+        "context_precision": 0.0,
+        "context_precision_strict": 0.0,
+        "page_precision_at_k": 0.0,
+        "page_precision_strict": 0.0,
+        "faithfulness": 1.0,
+        "answer_correctness": 1.0
+      }
+    }
+  ]
+}

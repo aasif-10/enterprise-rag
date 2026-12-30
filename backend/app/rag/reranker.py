@@ -8,7 +8,7 @@ from app.core.observability import trace
 async def rerank_documents(
     query: str,
     docs: list[Document],
-    top_n: int = 3,
+    top_n: int = 5,
 ) -> list[Document]:
     """Rerank retrieved chunks with Cohere and return filtered top_n documents."""
     if not docs:
@@ -25,5 +25,5 @@ async def rerank_documents(
     return [
         docs[result.index]
         for result in response.results
-        if result.relevance_score > 0.3
+        if result.relevance_score > 0.2
     ]
