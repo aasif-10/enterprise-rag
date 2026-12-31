@@ -10,7 +10,7 @@ import {
   FileUp,
   Loader2,
   Shield,
-  Trash2,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -32,6 +32,8 @@ import {
 } from "../api/documents";
 import { ChatMessage } from "../components/ChatMessage";
 import { DocumentSidebar } from "../components/DocumentSidebar";
+import { EnterpriseKbPanel } from "../components/EnterpriseKbPanel";
+import { EnterpriseUploadModal } from "../components/EnterpriseUploadModal";
 import { LoginModal } from "../components/LoginModal";
 import { TopBar } from "../components/TopBar";
 import type { Theme } from "../hooks/useTheme";
@@ -63,42 +65,10 @@ const SAMPLE_DOCUMENT = {
   url: "/samples/Northstar_Labs_Comprehensive_Company_Handbook.pdf",
 };
 
-const ENTERPRISE_DEMO_DOCS: Array<{
-  filename: string;
-  url: string;
-  department: DepartmentType;
-  accessLevel: AccessLevelType;
-}> = [
-  {
-    filename: "Northstar_General_Onboarding_Public.docx",
-    url: "/samples/Northstar_General_Onboarding_Public.docx",
-    department: "general",
-    accessLevel: "public",
-  },
-  {
-    filename: "Northstar_HR_Security_Policy_Employee.docx",
-    url: "/samples/Northstar_HR_Security_Policy_Employee.docx",
-    department: "hr",
-    accessLevel: "employee",
-  },
-  {
-    filename: "Northstar_Executive_Finance_Plan_Admin.docx",
-    url: "/samples/Northstar_Executive_Finance_Plan_Admin.docx",
-    department: "finance",
-    accessLevel: "admin",
-  },
-];
-
 const STARTER_PROMPTS = [
   "Summarize the key points in this document",
   "List the main topics and key takeaways",
   "What key details, dates, or figures are mentioned?",
-];
-
-const ENTERPRISE_STARTER_PROMPTS = [
-  "What are the core collaboration hours and onboarding timeline?",
-  "What are the annual leave entitlements and hotel reimbursement limits?",
-  "What is Project Horizon and the executive bonus pool percentage?",
 ];
 
 const DEPARTMENTS: DepartmentType[] = [
@@ -138,17 +108,13 @@ export function WorkspacePage({
   const [enterpriseDepartment, setEnterpriseDepartment] = useState<
     DepartmentType | "all"
   >("all");
-  const [uploadDepartment, setUploadDepartment] =
-    useState<DepartmentType>("general");
-  const [uploadAccessLevel, setUploadAccessLevel] =
-    useState<AccessLevelType>("employee");
   const [showKbPanel, setShowKbPanel] = useState(false);
+  const [pendingUploadFile, setPendingUploadFile] = useState<File | null>(null);
 
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(Boolean(user));
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoadingSample, setIsLoadingSample] = useState(false);
-  const [isLoadingEnterpriseDemo, setIsLoadingEnterpriseDemo] = useState(false);
   const [docUrlAction, setDocUrlAction] = useState<"preview" | "download" | null>(
     null
   );
@@ -348,13 +314,14 @@ export function WorkspacePage({
 
   const handleUpload = async (
     file: File,
-    department: DepartmentType = uploadDepartment,
-    accessLevel: AccessLevelType = uploadAccessLevel
+    department: DepartmentType = "general",
+    accessLevel: AccessLevelType = "employee"
   ) => {
     setIsUploading(true);
     try {
       const res = await uploadDocument(file, department, accessLevel);
       setDocuments((prev) => [res.data, ...prev]);
+      setPendingUploadFile(null);
       if (chatMode === "document") {
         setActiveDocId(res.data.document_id);
         setActiveConversationId(null);
@@ -365,53 +332,6 @@ export function WorkspacePage({
       );
     } finally {
       setIsUploading(false);
-    }
-  };
-
-  const handleLoadEnterpriseDemo = async () => {
-    if (!user) {
-      setLoginModalOpen(true);
-      return;
-    }
-    if (isUploading || isLoadingEnterpriseDemo) return;
-
-    const existingNames = new Set(documents.map((d) => d.filename));
-    const missing = ENTERPRISE_DEMO_DOCS.filter(
-      (item) => !existingNames.has(item.filename)
-    );
-    if (missing.length === 0) {
-      onError("All 3 Enterprise demo documents are already loaded.");
-      return;
-    }
-
-    setIsLoadingEnterpriseDemo(true);
-    try {
-      for (const item of missing) {
-        const res = await fetch(item.url);
-        if (!res.ok) {
-          throw new Error(`Failed to fetch ${item.filename}.`);
-        }
-        const blob = await res.blob();
-        const file = new File([blob], item.filename, {
-          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        });
-        const uploaded = await uploadDocument(
-          file,
-          item.department,
-          item.accessLevel
-        );
-        setDocuments((prev) => [uploaded.data, ...prev]);
-      }
-    } catch (err) {
-      onError(
-        err instanceof ApiError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : "Failed to load Enterprise demo documents."
-      );
-    } finally {
-      setIsLoadingEnterpriseDemo(false);
     }
   };
 
@@ -527,6 +447,7 @@ export function WorkspacePage({
     if (nextMode === chatMode) return;
     setChatMode(nextMode);
     setActiveConversationId(null);
+    setPendingUploadFile(null);
     if (nextMode === "enterprise") {
       setActiveDocId(null);
     }
@@ -585,7 +506,7 @@ export function WorkspacePage({
       onError(
         indexingDocuments.length > 0
           ? "Please wait until at least one company document finishes indexing."
-          : "Upload or load Enterprise demo documents first."
+          : "Upload company documents first."
       );
       return;
     }
@@ -773,21 +694,21 @@ export function WorkspacePage({
         </div>
 
         {chatMode === "enterprise" && (
-          <div className="border-y border-[var(--border-subtle)] bg-[var(--bg-panel)]/85 px-4 py-2 sm:px-8">
-            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="px-4 pt-1 pb-2 sm:px-8">
+            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)]/90 px-3 py-2 text-xs shadow-sm backdrop-blur-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]">
-                  <Shield className="h-3.5 w-3.5" />
-                  <span>Role:</span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+                  <Shield className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>View as</span>
                 </span>
-                <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+                <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
                   {ROLES.map((r) => (
                     <button
                       key={r.value}
                       type="button"
                       title={r.scope}
                       onClick={() => setEnterpriseRole(r.value)}
-                      className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                      className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         enterpriseRole === r.value
                           ? "bg-[var(--bg-invert)] text-[var(--text-invert)]"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -806,30 +727,59 @@ export function WorkspacePage({
                       e.target.value as DepartmentType | "all"
                     )
                   }
-                  className="cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+                  className="cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                 >
                   <option value="all">All Departments</option>
                   {DEPARTMENTS.map((dept) => (
                     <option key={dept} value={dept}>
-                      {dept.toUpperCase()}
+                      {dept.charAt(0).toUpperCase() + dept.slice(1)}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowKbPanel((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
-              >
-                <Building2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                <span>KB Docs ({documents.length})</span>
-                {showKbPanel ? (
-                  <ChevronUp className="h-3 w-3 text-[var(--text-muted)]" />
-                ) : (
-                  <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(user) && isUploading}
+                  onClick={() => {
+                    if (!user) {
+                      setLoginModalOpen(true);
+                      return;
+                    }
+                    fileInputRef.current?.click();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--bg-invert)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-invert)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isUploading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ArrowUpFromLine className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  )}
+                  <span>Upload Doc</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowKbPanel((v) => !v)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    showKbPanel
+                      ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                  }`}
+                >
+                  <Building2
+                    className="h-3.5 w-3.5 text-[var(--text-muted)]"
+                    strokeWidth={1.75}
+                  />
+                  <span>KB Docs ({documents.length})</span>
+                  {showKbPanel ? (
+                    <ChevronUp className="h-3 w-3 text-[var(--text-muted)]" />
+                  ) : (
+                    <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -838,102 +788,27 @@ export function WorkspacePage({
           {/* Scrollable answer feed */}
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-3xl">
-              {chatMode === "enterprise" && showKbPanel && (
-                <div className="mb-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-                    <div>
-                      <p className="text-xs font-semibold text-[var(--text-primary)]">
-                        Enterprise Knowledge Base ({readyDocuments.length} ready)
-                      </p>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        Role filter ({enterpriseRole}): searches{" "}
-                        {ROLES.find((r) => r.value === enterpriseRole)?.scope}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        aria-label="Upload department"
-                        value={uploadDepartment}
-                        onChange={(e) =>
-                          setUploadDepartment(e.target.value as DepartmentType)
-                        }
-                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
-                      >
-                        {DEPARTMENTS.map((dept) => (
-                          <option key={dept} value={dept}>
-                            Dept: {dept}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Upload access level"
-                        value={uploadAccessLevel}
-                        onChange={(e) =>
-                          setUploadAccessLevel(e.target.value as AccessLevelType)
-                        }
-                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
-                      >
-                        <option value="public">Access: public</option>
-                        <option value="employee">Access: employee</option>
-                        <option value="admin">Access: admin</option>
-                      </select>
-                      <button
-                        type="button"
-                        disabled={isUploading || isLoadingEnterpriseDemo}
-                        onClick={() => void handleLoadEnterpriseDemo()}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-50"
-                      >
-                        {isLoadingEnterpriseDemo && (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        )}
-                        <span>Load Demo (3 Docs)</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mt-3 space-y-1.5 max-h-48 overflow-y-auto">
-                    {documents.length === 0 ? (
-                      <p className="text-xs text-[var(--text-muted)]">
-                        No documents uploaded yet.
-                      </p>
-                    ) : (
-                      documents.map((doc) => (
-                        <div
-                          key={doc.document_id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                            <span className="truncate font-mono-tech text-[11px] text-[var(--text-primary)]">
-                              {doc.filename}
-                            </span>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-mono-tech text-[var(--text-secondary)]">
-                              {doc.department}
-                            </span>
-                            <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-mono-tech text-[var(--text-primary)]">
-                              {doc.access_level}
-                            </span>
-                            {doc.status !== "ready" && (
-                              <Loader2 className="h-3 w-3 animate-spin text-[var(--text-muted)]" />
-                            )}
-                            <button
-                              type="button"
-                              disabled={deletingDocId === doc.document_id}
-                              onClick={() =>
-                                void handleDeleteDocument(doc.document_id)
-                              }
-                              aria-label={`Delete ${doc.filename}`}
-                              className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:text-red-400"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
+              {chatMode === "enterprise" && (
+                <EnterpriseKbPanel
+                  isOpen={showKbPanel}
+                  documents={documents}
+                  enterpriseRole={enterpriseRole}
+                  enterpriseDepartment={enterpriseDepartment}
+                  isUploading={isUploading}
+                  deletingDocId={deletingDocId}
+                  docUrlAction={docUrlAction}
+                  onTriggerUpload={() => {
+                    if (!user) {
+                      setLoginModalOpen(true);
+                      return;
+                    }
+                    fileInputRef.current?.click();
+                  }}
+                  onOpenDocument={(doc, download) =>
+                    void handleOpenDocument(doc, download)
+                  }
+                  onDeleteDocument={(docId) => void handleDeleteDocument(docId)}
+                />
               )}
 
               {isLoadingWorkspace || isLoadingMessages ? (
@@ -986,96 +861,7 @@ export function WorkspacePage({
 
                   <div ref={feedEndRef} />
                 </div>
-              ) : chatMode === "enterprise" ? (
-                readyDocuments.length === 0 ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mx-auto mt-14 max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 text-center"
-                  >
-                    <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-                      <Building2 className="h-5 w-5" strokeWidth={1.6} />
-                    </div>
-                    <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
-                      Enterprise Knowledge Base
-                    </h2>
-                    <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      Load the 3 role-tagged sample company docs (Public,
-                      Employee, Admin) or upload your own PDF/DOCX files to
-                      query across documents with RBAC filtering.
-                    </p>
-                    <div className="mt-5 flex flex-wrap justify-center gap-2">
-                      <button
-                        type="button"
-                        disabled={
-                          Boolean(user) &&
-                          (isUploading || isLoadingEnterpriseDemo)
-                        }
-                        onClick={() => void handleLoadEnterpriseDemo()}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[var(--bg-invert)] px-4 py-2 text-xs font-medium text-[var(--text-invert)] disabled:opacity-50"
-                      >
-                        {isLoadingEnterpriseDemo ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Building2 className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {isLoadingEnterpriseDemo
-                            ? "Loading Demo..."
-                            : indexingDocuments.length > 0
-                              ? "Indexing Demo Docs..."
-                              : "Load Demo (3 Docs)"}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={Boolean(user) && isUploading}
-                        onClick={() => {
-                          if (!user) {
-                            setLoginModalOpen(true);
-                            return;
-                          }
-                          fileInputRef.current?.click();
-                        }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-50"
-                      >
-                        <ArrowUpFromLine className="h-3.5 w-3.5" />
-                        <span>Upload File</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mt-12 space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                        Enterprise KB · Try RBAC & Multi-Doc Queries
-                      </p>
-                      <span className="text-[11px] font-mono-tech text-[var(--text-muted)]">
-                        Role: {enterpriseRole} (
-                        {ROLES.find((r) => r.value === enterpriseRole)?.scope})
-                      </span>
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      {ENTERPRISE_STARTER_PROMPTS.map((prompt) => (
-                        <motion.button
-                          key={prompt}
-                          type="button"
-                          whileTap={{ scale: 0.985 }}
-                          onClick={() => void submitQuery(prompt)}
-                          className="group flex cursor-pointer items-start justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3.5 text-left text-xs leading-relaxed text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                        >
-                          <span>{prompt}</span>
-                          <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)]" />
-                        </motion.button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )
-              ) : !activeDocument ? (
+              ) : chatMode === "enterprise" ? null : !activeDocument ? (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1223,6 +1009,24 @@ export function WorkspacePage({
               onSubmit={handleFormSubmit}
               className="mx-auto max-w-3xl space-y-2"
             >
+              {chatMode === "enterprise" && readyDocuments.length > 0 && (
+                <div className="flex items-center justify-between px-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowKbPanel((v) => !v)}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 px-3 py-1 text-[11px] font-mono-tech text-[var(--text-secondary)] shadow-sm transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-[var(--status-ready)]" />
+                    <span>
+                      Scope: {enterpriseRole} ·{" "}
+                      {enterpriseDepartment === "all"
+                        ? "all depts"
+                        : enterpriseDepartment}
+                    </span>
+                  </button>
+                </div>
+              )}
+
               {chatMode === "document" && activeDocument && (
                 <div className="flex items-center justify-start px-2">
                   <div className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1 pr-2 pl-3 text-[11px] text-[var(--text-primary)] font-mono-tech shadow-sm">
@@ -1317,7 +1121,11 @@ export function WorkspacePage({
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file && canUploadDocument && !isUploading) {
-                      void handleUpload(file);
+                      if (chatMode === "enterprise") {
+                        setPendingUploadFile(file);
+                      } else {
+                        void handleUpload(file);
+                      }
                     }
                     e.target.value = "";
                   }}
@@ -1395,7 +1203,7 @@ export function WorkspacePage({
                           ? `Ask across ${readyDocuments.length} company docs as ${enterpriseRole}...`
                           : indexingDocuments.length > 0
                             ? "Indexing Enterprise documents..."
-                            : "Load demo or upload company docs first..."
+                            : "Upload company docs first..."
                         : activeDocument
                           ? isActiveDocIndexing
                             ? `Indexing ${activeDocument.filename}...`
@@ -1444,6 +1252,20 @@ export function WorkspacePage({
         onClose={() => setLoginModalOpen(false)}
         onLogin={onLogin}
         onError={onError}
+      />
+
+      <EnterpriseUploadModal
+        file={pendingUploadFile}
+        departments={DEPARTMENTS}
+        defaultDepartment={
+          enterpriseDepartment === "all" ? "general" : enterpriseDepartment
+        }
+        defaultAccessLevel="employee"
+        isUploading={isUploading}
+        onClose={() => setPendingUploadFile(null)}
+        onConfirm={(file, department, accessLevel) =>
+          handleUpload(file, department, accessLevel)
+        }
       />
     </div>
   );
