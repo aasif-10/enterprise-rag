@@ -115,11 +115,16 @@ export function DocumentSidebar({
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium">{conv.title}</p>
-                    {conv.filename && (
+                    {conv.mode === "enterprise" ? (
+                      <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)] font-mono-tech">
+                        Enterprise · {conv.role ?? "employee"}
+                        {conv.department ? ` · ${conv.department}` : ""}
+                      </p>
+                    ) : conv.filename ? (
                       <p className="mt-0.5 truncate text-[11px] text-[var(--text-muted)] font-mono-tech">
                         {conv.filename}
                       </p>
-                    )}
+                    ) : null}
                   </div>
                 </button>
 

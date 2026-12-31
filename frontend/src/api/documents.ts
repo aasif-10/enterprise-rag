@@ -1,4 +1,6 @@
 import type {
+  AccessLevelType,
+  DepartmentType,
   DocumentDeleteResponse,
   DocumentDownloadResponse,
   DocumentListResponse,
@@ -16,9 +18,15 @@ export function getDocumentStatus(
   return apiRequest<DocumentUploadResponse>(`/api/documents/${documentId}`);
 }
 
-export function uploadDocument(file: File): Promise<DocumentUploadResponse> {
+export function uploadDocument(
+  file: File,
+  department: DepartmentType = "general",
+  accessLevel: AccessLevelType = "employee"
+): Promise<DocumentUploadResponse> {
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("department", department);
+  formData.append("access_level", accessLevel);
 
   return apiRequest<DocumentUploadResponse>("/api/upload", {
     method: "POST",

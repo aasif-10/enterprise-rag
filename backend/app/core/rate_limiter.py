@@ -4,6 +4,7 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from app.core.settings import get_settings
+from app.utils.request_helpers import get_client_identifier
 
 _rate_limit_redis: Redis | None = None
 
@@ -36,17 +37,7 @@ def rate_limit(max_requests: int, window_seconds: int):
     """FastAPI dependency enforcing an async fixed-window Redis rate limit."""
 
     async def dependency(request: Request) -> None:
-        user_id = getattr(request.state, "user_id", None)
-        if user_id:
-            identifier = f"user:{user_id}"
-        else:
-            forwarded = request.headers.get("x-forwarded-for")
-            ip = (
-                forwarded.split(",")[0].strip()
-                if forwarded
-                else (request.client.host if request.client else "unknown")
-            )
-            identifier = f"ip:{ip}"
+        identifier = get_client_identifier(request)
 
         key = f"rl:{request.url.path}:{identifier}"
         redis = get_rate_limit_redis()

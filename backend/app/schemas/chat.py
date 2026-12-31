@@ -1,8 +1,13 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, model_validator
+
+from app.schemas.document import DepartmentType
+
+ChatMode = Literal["document", "enterprise"]
+UserRole = Literal["intern", "employee", "admin"]
 
 
 class AskRequest(BaseModel):
@@ -14,8 +19,17 @@ class AskRequest(BaseModel):
             max_length=2000,
         ),
     ]
-    document_id: UUID
+    mode: ChatMode = "document"
+    document_id: UUID | None = None
+    role: UserRole = "employee"
+    department: DepartmentType | None = None
     conversation_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validate_mode_document(self) -> "AskRequest":
+        if self.mode == "document" and self.document_id is None:
+            raise ValueError("document_id is required when mode is 'document'.")
+        return self
 
 
 class SourceCitation(BaseModel):
@@ -27,7 +41,10 @@ class SourceCitation(BaseModel):
 
 class AskData(BaseModel):
     conversation_id: UUID | None = None
-    document_id: UUID
+    document_id: UUID | None = None
+    mode: ChatMode = "document"
+    role: UserRole = "employee"
+    department: DepartmentType | None = None
     answer: str
     sources: list[SourceCitation] = []
     created_at: datetime
@@ -53,6 +70,9 @@ class ConversationSummary(BaseModel):
     conversation_id: UUID
     title: str
     document_id: UUID | None = None
+    mode: ChatMode = "document"
+    role: UserRole = "employee"
+    department: DepartmentType | None = None
     filename: str | None = None
     updated_at: datetime
 
@@ -66,6 +86,9 @@ class ConversationListResponse(BaseModel):
 class ConversationMessagesData(BaseModel):
     conversation_id: UUID
     document_id: UUID | None = None
+    mode: ChatMode = "document"
+    role: UserRole = "employee"
+    department: DepartmentType | None = None
     messages: list[ChatTurnData] = []
 
 

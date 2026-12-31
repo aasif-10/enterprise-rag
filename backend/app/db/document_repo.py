@@ -3,18 +3,24 @@ from uuid import UUID
 from app.db.connection import async_connection, connection
 
 
-async def create_document(user_id: str, filename: str, extension: str) -> dict:
+async def create_document(
+    user_id: str,
+    filename: str,
+    extension: str,
+    department: str = "general",
+    access_level: str = "employee",
+) -> dict:
     """Insert a new document row in pending state and return its ID, storage path, and timestamp."""
     async with async_connection() as conn:
         cur = await conn.execute(
             """
             WITH doc AS (SELECT gen_random_uuid() AS id)
-            INSERT INTO documents (id, user_id, filename, storage_path, status)
-            SELECT doc.id, %s, %s, %s || '/' || doc.id::text || %s, 'pending'
+            INSERT INTO documents (id, user_id, filename, storage_path, department, access_level, status)
+            SELECT doc.id, %s, %s, %s || '/' || doc.id::text || %s, %s, %s, 'pending'
             FROM doc
-            RETURNING id, storage_path, created_at
+            RETURNING id, storage_path, department, access_level, created_at
             """,
-            (user_id, filename, user_id, extension),
+            (user_id, filename, user_id, extension, department, access_level),
         )
         return await cur.fetchone()
 
@@ -24,7 +30,14 @@ async def list_user_documents(user_id: str) -> list[dict]:
     async with async_connection() as conn:
         cur = await conn.execute(
             """
-            SELECT id AS document_id, user_id, filename, status, created_at
+            SELECT
+                id AS document_id,
+                user_id,
+                filename,
+                department,
+                access_level,
+                status,
+                created_at
             FROM documents
             WHERE user_id = %s AND status = 'ready'
             ORDER BY created_at DESC
@@ -39,7 +52,16 @@ async def get_user_document(document_id: UUID, user_id: str) -> dict | None:
     async with async_connection() as conn:
         cur = await conn.execute(
             """
-            SELECT id, user_id, filename, storage_path, chunk_count, status, created_at
+            SELECT
+                id,
+                user_id,
+                filename,
+                storage_path,
+                department,
+                access_level,
+                chunk_count,
+                status,
+                created_at
             FROM documents
             WHERE id = %s AND user_id = %s AND status != 'retired'
             """,
@@ -108,7 +130,7 @@ def processing_document(document_id: str | UUID, user_id: str) -> dict | None:
             UPDATE documents
             SET status = 'processing', updated_at = now()
             WHERE id = %s AND user_id = %s AND status != 'retired'
-            RETURNING id, filename, storage_path, status
+            RETURNING id, filename, storage_path, department, access_level, status
             """,
             (document_id, user_id),
         ).fetchone()

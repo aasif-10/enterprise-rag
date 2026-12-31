@@ -62,6 +62,8 @@ def ingest_document(
     document_id: str,
     filename: str,
     namespace: str,
+    department: str = "general",
+    access_level: str = "employee",
 ) -> int:
     """
     Parse, chunk, and index a document into Pinecone under the given namespace.
@@ -71,8 +73,13 @@ def ingest_document(
     :param document_id: Unique identifier of the document.
     :param filename: Original file name of the document.
     :param namespace: Pinecone namespace (e.g. user ID) for vector isolation.
+    :param department: Organizational department tag stored in chunk metadata.
+    :param access_level: RBAC tier ('public', 'employee', 'admin') stored in chunk metadata.
     """
     documents = parse_documents(document_bytes, file_type, document_id, filename)
+    for doc in documents:
+        doc.metadata["department"] = department
+        doc.metadata["access_level"] = access_level
     chunks = split_text(documents)
 
     return index_chunks_batched(chunks, document_id, namespace)

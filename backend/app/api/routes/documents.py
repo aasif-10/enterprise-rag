@@ -2,7 +2,7 @@ import asyncio
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from rq import Callback, Retry
 
 from app.clients.pinecone_client import get_index
@@ -18,6 +18,8 @@ from app.db.document_repo import (
     retire_document,
 )
 from app.schemas.document import (
+    AccessLevelType,
+    DepartmentType,
     DocumentData,
     DocumentDeleteResponse,
     DocumentDownloadData,
@@ -42,6 +44,8 @@ router = APIRouter(tags=["documents"])
 async def upload_document(
     request: Request,
     file: UploadFile = File(...),
+    department: DepartmentType = Form("general"),
+    access_level: AccessLevelType = Form("employee"),
 ) -> DocumentUploadResponse:
     """Validate and store a document in Supabase Storage, then enqueue indexing."""
     settings = get_settings()
@@ -51,6 +55,8 @@ async def upload_document(
         user_id=request.state.user_id,
         filename=validated.filename,
         extension=validated.extension,
+        department=department,
+        access_level=access_level,
     )
     document_id = str(row["id"])
     storage_path = row["storage_path"]
@@ -85,10 +91,12 @@ async def upload_document(
         )
 
         logger.info(
-            "Document queued id=%s user=%s filename=%s",
+            "Document queued id=%s user=%s filename=%s dept=%s access=%s",
             document_id,
             request.state.user_id,
             validated.filename,
+            department,
+            access_level,
         )
         return DocumentUploadResponse(
             success=True,
@@ -97,6 +105,8 @@ async def upload_document(
                 document_id=document_id,
                 user_id=request.state.user_id,
                 filename=validated.filename,
+                department=row["department"],
+                access_level=row["access_level"],
                 status="pending",
                 created_at=created_at,
             ),
@@ -165,6 +175,8 @@ async def get_document_status(
             document_id=document["id"],
             user_id=document["user_id"],
             filename=document["filename"],
+            department=document["department"],
+            access_level=document["access_level"],
             status=document["status"],
             created_at=document["created_at"],
         ),

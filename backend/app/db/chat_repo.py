@@ -5,28 +5,52 @@ from psycopg.types.json import Jsonb
 from app.db.connection import async_connection
 
 
-async def fetch_document_chat_context(
-    document_id: UUID,
+async def fetch_chat_context(
     user_id: str,
+    mode: str,
+    document_id: UUID | None,
     conversation_id: UUID | None,
     limit: int = 10,
-) -> tuple[str, list[tuple[str, str]]]:
-    """Verify document/conversation ownership and load recent conversation turns."""
-    async with async_connection() as conn:
-        doc_cur = await conn.execute(
-            """
-            SELECT id FROM documents
-            WHERE id = %s AND user_id = %s AND status = 'ready'
-            """,
-            (document_id, user_id),
-        )
-        doc = await doc_cur.fetchone()
+) -> tuple[str, str, list[tuple[str, str]]]:
+    """
+    Verify document/workspace & conversation ownership and load recent turns.
 
-        if not doc:
-            return "document_not_found", []
+    Returns (status, kb_fingerprint, chat_history).
+    """
+    async with async_connection() as conn:
+        if mode == "document":
+            if document_id is None:
+                return "document_not_found", "", []
+
+            doc_cur = await conn.execute(
+                """
+                SELECT id FROM documents
+                WHERE id = %s AND user_id = %s AND status = 'ready'
+                """,
+                (document_id, user_id),
+            )
+            doc = await doc_cur.fetchone()
+            if not doc:
+                return "document_not_found", "", []
+            kb_fingerprint = str(document_id)
+        else:
+            kb_cur = await conn.execute(
+                """
+                SELECT
+                    COUNT(*)::int AS ready_count,
+                    COALESCE(MAX(updated_at)::text, 'none') AS latest_ts
+                FROM documents
+                WHERE user_id = %s AND status = 'ready'
+                """,
+                (user_id,),
+            )
+            kb = await kb_cur.fetchone()
+            if not kb or kb["ready_count"] == 0:
+                return "no_documents", "", []
+            kb_fingerprint = f"{kb['ready_count']}:{kb['latest_ts']}"
 
         if conversation_id is None:
-            return "ok", []
+            return "ok", kb_fingerprint, []
 
         convo_cur = await conn.execute(
             """
@@ -38,7 +62,7 @@ async def fetch_document_chat_context(
         convo = await convo_cur.fetchone()
 
         if not convo:
-            return "conversation_not_found", []
+            return "conversation_not_found", "", []
 
         rows_cur = await conn.execute(
             """
@@ -56,27 +80,30 @@ async def fetch_document_chat_context(
         chat_history.append(("human", row["question"]))
         chat_history.append(("ai", row["answer"]))
 
-    return "ok", chat_history
+    return "ok", kb_fingerprint, chat_history
 
 
 async def save_chat_turn(
     user_id: str,
     conversation_id: UUID | None,
-    document_id: UUID,
+    document_id: UUID | None,
     question: str,
     answer: str,
     sources: list[dict],
+    mode: str = "document",
+    role: str = "employee",
+    department: str | None = None,
 ) -> dict:
     """Create or update the conversation row, insert the Q&A turn, and return IDs and timestamp."""
     async with async_connection() as conn:
         if conversation_id is None:
             convo_cur = await conn.execute(
                 """
-                INSERT INTO conversations (user_id, title, document_id)
-                VALUES (%s, %s, %s)
+                INSERT INTO conversations (user_id, title, document_id, mode, role, department)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (user_id, question, document_id),
+                (user_id, question, document_id, mode, role, department),
             )
             convo = await convo_cur.fetchone()
             target_conversation_id = convo["id"]
@@ -84,10 +111,10 @@ async def save_chat_turn(
             await conn.execute(
                 """
                 UPDATE conversations
-                SET document_id = %s, updated_at = now()
+                SET document_id = %s, mode = %s, role = %s, department = %s, updated_at = now()
                 WHERE id = %s AND user_id = %s
                 """,
-                (document_id, conversation_id, user_id),
+                (document_id, mode, role, department, conversation_id, user_id),
             )
             target_conversation_id = conversation_id
 
@@ -118,6 +145,9 @@ async def list_user_conversations(user_id: str) -> list[dict]:
                 c.id AS conversation_id,
                 c.title,
                 c.document_id,
+                c.mode,
+                c.role,
+                c.department,
                 d.filename,
                 c.updated_at
             FROM conversations c
@@ -138,7 +168,7 @@ async def list_conversation_messages(
     async with async_connection() as conn:
         convo_cur = await conn.execute(
             """
-            SELECT id, document_id FROM conversations
+            SELECT id, document_id, mode, role, department FROM conversations
             WHERE id = %s AND user_id = %s
             """,
             (conversation_id, user_id),

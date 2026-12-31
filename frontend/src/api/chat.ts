@@ -1,9 +1,12 @@
 import type {
   AskRequest,
+  ChatMode,
   ConversationDeleteResponse,
   ConversationListResponse,
   ConversationMessagesResponse,
+  DepartmentType,
   SourceCitation,
+  UserRole,
 } from "../types/api";
 import { ApiError, apiRequest, throwApiError } from "./client";
 
@@ -12,7 +15,10 @@ export interface StreamHandlers {
   onToken: (text: string) => void;
   onDone: (meta: {
     conversation_id: string;
-    document_id: string;
+    document_id: string | null;
+    mode?: ChatMode;
+    role?: UserRole;
+    department?: DepartmentType | null;
     created_at: string;
   }) => void;
 }

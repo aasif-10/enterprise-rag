@@ -26,6 +26,19 @@ export interface LogoutResponse {
   message: string;
 }
 
+export type DepartmentType =
+  | "general"
+  | "hr"
+  | "engineering"
+  | "finance"
+  | "security";
+
+export type AccessLevelType = "public" | "employee" | "admin";
+
+export type ChatMode = "document" | "enterprise";
+
+export type UserRole = "intern" | "employee" | "admin";
+
 export type DocumentStatus =
   | "pending"
   | "processing"
@@ -37,6 +50,8 @@ export interface DocumentData {
   document_id: string;
   user_id: string;
   filename: string;
+  department: DepartmentType;
+  access_level: AccessLevelType;
   status: DocumentStatus;
   created_at: string;
 }
@@ -78,13 +93,19 @@ export interface SourceCitation {
 
 export interface AskRequest {
   user_query: string;
-  document_id: string;
+  mode?: ChatMode;
+  document_id?: string | null;
+  role?: UserRole;
+  department?: DepartmentType | null;
   conversation_id?: string | null;
 }
 
 export interface AskData {
   conversation_id: string | null;
-  document_id: string;
+  document_id: string | null;
+  mode?: ChatMode;
+  role?: UserRole;
+  department?: DepartmentType | null;
   answer: string;
   sources: SourceCitation[];
   created_at: string;
@@ -110,6 +131,9 @@ export interface ConversationSummary {
   conversation_id: string;
   title: string;
   document_id: string | null;
+  mode?: ChatMode;
+  role?: UserRole;
+  department?: DepartmentType | null;
   filename: string | null;
   updated_at: string;
 }
@@ -123,6 +147,9 @@ export interface ConversationListResponse {
 export interface ConversationMessagesData {
   conversation_id: string;
   document_id: string | null;
+  mode?: ChatMode;
+  role?: UserRole;
+  department?: DepartmentType | null;
   messages: ChatTurn[];
 }
 

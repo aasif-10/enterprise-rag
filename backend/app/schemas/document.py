@@ -5,10 +5,16 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
+DepartmentType = Literal["general", "hr", "engineering", "finance", "security"]
+AccessLevelType = Literal["public", "employee", "admin"]
+
+
 class DocumentData(BaseModel):
     document_id: UUID
     user_id: str
     filename: str
+    department: DepartmentType = "general"
+    access_level: AccessLevelType = "employee"
     status: Literal["pending", "processing", "ready", "failed", "retired"]
     created_at: datetime
 

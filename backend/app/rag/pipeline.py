@@ -9,33 +9,24 @@ from app.clients.llm_client import init_llm
 from app.core.observability import trace
 from app.rag.hybrid_retriever import get_hybrid_retriever
 from app.rag.reranker import rerank_documents
-
-def format_docs(docs: list[Document]) -> str:
-    """Join retrieved document contents and source metadata into a context string."""
-    sections = []
-    for doc in docs:
-        meta = doc.metadata
-        source = (
-            f"document_id={meta.get('document_id')}, "
-            f"file_name={meta.get('file_name')}, "
-            f"page_number={meta.get('page_number', 'N/A')}"
-        )
-        sections.append(f"[{source}]\n{doc.page_content}")
-
-    return "\n\n".join(sections)
+from app.utils.rag_helpers import (
+    build_retrieval_filter,
+    build_source_citations,
+    format_docs,
+)
 
 @trace("hybrid_retrieve")
 async def retrieve_chunks(
     user_query: str,
-    document_id: str,
     namespace: str,
+    retrieval_filter: dict,
 ) -> list[Document]:
-    """Retrieve relevant chunks for a document using hybrid dense and sparse search."""
+    """Retrieve relevant chunks using hybrid dense/sparse search and a metadata filter."""
     retriever = get_hybrid_retriever(namespace)
     return await asyncio.to_thread(
         retriever.invoke,
         user_query,
-        filter={"document_id": {"$eq": document_id}},
+        filter=retrieval_filter,
     )
 
 
@@ -93,30 +84,28 @@ def rag_pipeline(
                 "chat_history": chat_history or [],
             }
         ),
-        "sources": [
-            {
-                "document_id": doc.metadata.get("document_id"),
-                "file_name": doc.metadata.get("file_name"),
-                "page_number": doc.metadata.get("page_number"),
-                "snippet": doc.page_content[:200],
-            }
-            for doc in docs
-        ],
+        "sources": build_source_citations(docs),
     }
 
 
 async def stream_rag_pipeline(
     user_query: str,
-    document_id: str,
     namespace: str,
+    mode: str = "document",
+    document_id: str | None = None,
+    role: str = "employee",
+    department: str | None = None,
     chat_history: list | None = None,
 ) -> AsyncIterator[dict]:
     """
     Retrieve relevant document chunks from Pinecone and stream answer tokens.
 
-    :param user_query: Question to answer from the indexed document.
-    :param document_id: Unique identifier of the document to filter retrieval by.
+    :param user_query: Question to answer from the indexed documents.
     :param namespace: Pinecone namespace to query.
+    :param mode: Retrieval scope ('document' for single doc, 'enterprise' for workspace RBAC).
+    :param document_id: Unique identifier of the document when mode='document'.
+    :param role: Caller role ('intern', 'employee', 'admin') for enterprise RBAC filtering.
+    :param department: Optional department metadata filter for enterprise queries.
     :param chat_history: Optional prior conversation turns for follow-up context.
     :yield: Stream event dicts containing retrieved sources or generated tokens.
     """
@@ -146,7 +135,13 @@ async def stream_rag_pipeline(
     llm = init_llm()
     rag_chain = prompt | llm | StrOutputParser()
 
-    docs = await retrieve_chunks(user_query, document_id, namespace)
+    retrieval_filter = build_retrieval_filter(
+        mode=mode,
+        document_id=document_id,
+        role=role,
+        department=department,
+    )
+    docs = await retrieve_chunks(user_query, namespace, retrieval_filter)
 
     if not docs:
         yield {"type": "sources", "data": []}
@@ -160,15 +155,7 @@ async def stream_rag_pipeline(
         yield {"type": "token", "data": "I don't know based on the provided documents."}
         return
 
-    sources = [
-        {
-            "document_id": doc.metadata.get("document_id"),
-            "file_name": doc.metadata.get("file_name"),
-            "page_number": doc.metadata.get("page_number"),
-            "snippet": doc.page_content[:200],
-        }
-        for doc in reranked_docs
-    ]
+    sources = build_source_citations(reranked_docs)
 
     yield {"type": "sources", "data": sources}
 

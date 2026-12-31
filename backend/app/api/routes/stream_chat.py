@@ -1,4 +1,3 @@
-import json
 import logging
 from uuid import UUID
 
@@ -8,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from app.core.rate_limiter import rate_limit
 from app.db.chat_repo import (
     delete_user_conversation,
-    fetch_document_chat_context,
+    fetch_chat_context,
     list_conversation_messages,
     list_user_conversations,
     save_chat_turn,
@@ -24,6 +23,7 @@ from app.schemas.chat import (
     ConversationSummary,
 )
 from app.services.semantic_cache import get_cached_answer, store_cached_answer
+from app.utils.rag_helpers import build_cache_scope, format_sse_event
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
@@ -32,14 +32,16 @@ router = APIRouter(tags=["chat"])
 @router.post(
     "/api/stream",
     status_code=status.HTTP_200_OK,
-    summary="Stream an answer about a document via SSE",
+    summary="Stream an answer about a document or enterprise knowledge base via SSE",
     dependencies=[Depends(rate_limit(20, 60))],
 )
 async def ask_stream(http_request: Request, request: AskRequest) -> StreamingResponse:
     """Stream retrieved sources, LLM tokens, and conversation metadata via SSE."""
-    check_status, chat_history = await fetch_document_chat_context(
-        document_id=request.document_id,
+    target_doc_id = request.document_id if request.mode == "document" else None
+    check_status, kb_fingerprint, chat_history = await fetch_chat_context(
         user_id=http_request.state.user_id,
+        mode=request.mode,
+        document_id=target_doc_id,
         conversation_id=request.conversation_id,
     )
     if check_status == "document_not_found":
@@ -47,16 +49,24 @@ async def ask_stream(http_request: Request, request: AskRequest) -> StreamingRes
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Document not found.",
         )
+    if check_status == "no_documents":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Upload at least one document before querying Enterprise KB.",
+        )
     if check_status == "conversation_not_found":
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Conversation not found.",
         )
 
-    cache_scope = (
-        f"rag-v1|"
-        f"user_id={http_request.state.user_id}|"
-        f"document_id={request.document_id}"
+    cache_scope = build_cache_scope(
+        user_id=http_request.state.user_id,
+        mode=request.mode,
+        document_id=target_doc_id,
+        role=request.role,
+        department=request.department,
+        kb_fingerprint=kb_fingerprint,
     )
 
     async def event_stream():
@@ -66,23 +76,26 @@ async def ask_stream(http_request: Request, request: AskRequest) -> StreamingRes
             if cache_result:
                 answer = cache_result["answer"]
                 sources = cache_result["sources"]
-                yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
-                yield f"event: token\ndata: {json.dumps({'text': answer})}\n\n"
+                yield format_sse_event("sources", sources)
+                yield format_sse_event("token", {"text": answer})
             else:
                 sources = []
                 parts: list[str] = []
                 async for item in stream_rag_pipeline(
                     user_query=request.user_query,
-                    document_id=str(request.document_id),
                     namespace=http_request.state.user_id,
+                    mode=request.mode,
+                    document_id=str(target_doc_id) if target_doc_id else None,
+                    role=request.role,
+                    department=request.department,
                     chat_history=chat_history,
                 ):
                     if item["type"] == "sources":
                         sources = item["data"]
-                        yield f"event: sources\ndata: {json.dumps(sources)}\n\n"
+                        yield format_sse_event("sources", sources)
                     elif item["type"] == "token":
                         parts.append(item["data"])
-                        yield f"event: token\ndata: {json.dumps({'text': item['data']})}\n\n"
+                        yield format_sse_event("token", {"text": item["data"]})
 
                 answer = "".join(parts)
 
@@ -101,32 +114,40 @@ async def ask_stream(http_request: Request, request: AskRequest) -> StreamingRes
             saved = await save_chat_turn(
                 user_id=http_request.state.user_id,
                 conversation_id=request.conversation_id,
-                document_id=request.document_id,
+                document_id=target_doc_id,
                 question=request.user_query,
                 answer=answer,
                 sources=sources,
+                mode=request.mode,
+                role=request.role,
+                department=request.department,
             )
             logger.info(
-                "Streamed query user=%s convo=%s doc=%s sources=%s cached=%s",
+                "Streamed query user=%s mode=%s role=%s convo=%s doc=%s sources=%s cached=%s",
                 http_request.state.user_id,
+                request.mode,
+                request.role,
                 saved["conversation_id"],
-                request.document_id,
+                target_doc_id,
                 len(sources),
                 bool(cache_result),
             )
 
             done_payload = {
                 "conversation_id": str(saved["conversation_id"]),
-                "document_id": str(request.document_id),
+                "document_id": str(target_doc_id) if target_doc_id else None,
+                "mode": request.mode,
+                "role": request.role,
+                "department": request.department,
                 "created_at": saved["created_at"].isoformat(),
             }
-            yield f"event: done\ndata: {json.dumps(done_payload)}\n\n"
+            yield format_sse_event("done", done_payload)
         except Exception as exc:
             logger.exception("Streaming failed on /api/stream")
             error_payload = {
                 "message": str(exc) or "Failed to generate answer.",
             }
-            yield f"event: error\ndata: {json.dumps(error_payload)}\n\n"
+            yield format_sse_event("error", error_payload)
 
     return StreamingResponse(
         event_stream(),
@@ -178,6 +199,9 @@ async def get_conversation_messages(
         data=ConversationMessagesData(
             conversation_id=conversation_id,
             document_id=convo["document_id"],
+            mode=convo["mode"],
+            role=convo["role"],
+            department=convo["department"],
             messages=[ChatTurnData(**row) for row in rows],
         ),
     )

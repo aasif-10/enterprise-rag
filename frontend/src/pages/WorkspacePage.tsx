@@ -2,10 +2,15 @@ import {
   ArrowUp,
   ArrowUpFromLine,
   ArrowUpRight,
+  Building2,
+  ChevronDown,
+  ChevronUp,
   Download,
   FileText,
   FileUp,
   Loader2,
+  Shield,
+  Trash2,
   X,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -31,12 +36,16 @@ import { LoginModal } from "../components/LoginModal";
 import { TopBar } from "../components/TopBar";
 import type { Theme } from "../hooks/useTheme";
 import type {
+  AccessLevelType,
+  ChatMode,
   ChatTurn,
   ConversationSummary,
+  DepartmentType,
   DocumentData,
   LoginData,
   LoginRequest,
   SourceCitation,
+  UserRole,
 } from "../types/api";
 
 interface WorkspacePageProps {
@@ -54,10 +63,56 @@ const SAMPLE_DOCUMENT = {
   url: "/samples/Northstar_Labs_Comprehensive_Company_Handbook.pdf",
 };
 
+const ENTERPRISE_DEMO_DOCS: Array<{
+  filename: string;
+  url: string;
+  department: DepartmentType;
+  accessLevel: AccessLevelType;
+}> = [
+  {
+    filename: "Northstar_General_Onboarding_Public.docx",
+    url: "/samples/Northstar_General_Onboarding_Public.docx",
+    department: "general",
+    accessLevel: "public",
+  },
+  {
+    filename: "Northstar_HR_Security_Policy_Employee.docx",
+    url: "/samples/Northstar_HR_Security_Policy_Employee.docx",
+    department: "hr",
+    accessLevel: "employee",
+  },
+  {
+    filename: "Northstar_Executive_Finance_Plan_Admin.docx",
+    url: "/samples/Northstar_Executive_Finance_Plan_Admin.docx",
+    department: "finance",
+    accessLevel: "admin",
+  },
+];
+
 const STARTER_PROMPTS = [
   "Summarize the key points in this document",
   "List the main topics and key takeaways",
   "What key details, dates, or figures are mentioned?",
+];
+
+const ENTERPRISE_STARTER_PROMPTS = [
+  "What are the core collaboration hours and onboarding timeline?",
+  "What are the annual leave entitlements and hotel reimbursement limits?",
+  "What is Project Horizon and the executive bonus pool percentage?",
+];
+
+const DEPARTMENTS: DepartmentType[] = [
+  "general",
+  "hr",
+  "engineering",
+  "finance",
+  "security",
+];
+
+const ROLES: Array<{ value: UserRole; label: string; scope: string }> = [
+  { value: "intern", label: "Intern", scope: "public only" },
+  { value: "employee", label: "Employee", scope: "public + employee" },
+  { value: "admin", label: "Admin", scope: "all access levels" },
 ];
 
 export function WorkspacePage({
@@ -78,10 +133,22 @@ export function WorkspacePage({
     Record<string, ChatTurn[]>
   >({});
 
+  const [chatMode, setChatMode] = useState<ChatMode>("document");
+  const [enterpriseRole, setEnterpriseRole] = useState<UserRole>("employee");
+  const [enterpriseDepartment, setEnterpriseDepartment] = useState<
+    DepartmentType | "all"
+  >("all");
+  const [uploadDepartment, setUploadDepartment] =
+    useState<DepartmentType>("general");
+  const [uploadAccessLevel, setUploadAccessLevel] =
+    useState<AccessLevelType>("employee");
+  const [showKbPanel, setShowKbPanel] = useState(false);
+
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState(Boolean(user));
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoadingSample, setIsLoadingSample] = useState(false);
+  const [isLoadingEnterpriseDemo, setIsLoadingEnterpriseDemo] = useState(false);
   const [docUrlAction, setDocUrlAction] = useState<"preview" | "download" | null>(
     null
   );
@@ -173,14 +240,22 @@ export function WorkspacePage({
           ...prev,
           [activeConversationId]: res.data.messages,
         }));
-        setActiveDocId(
-          res.data.document_id &&
-            documentsRef.current.some(
-              (d) => d.document_id === res.data.document_id
-            )
-            ? res.data.document_id
-            : null
-        );
+        const loadedMode: ChatMode = res.data.mode ?? "document";
+        setChatMode(loadedMode);
+        if (loadedMode === "enterprise") {
+          setEnterpriseRole(res.data.role ?? "employee");
+          setEnterpriseDepartment(res.data.department ?? "all");
+          setActiveDocId(null);
+        } else {
+          setActiveDocId(
+            res.data.document_id &&
+              documentsRef.current.some(
+                (d) => d.document_id === res.data.document_id
+              )
+              ? res.data.document_id
+              : null
+          );
+        }
       } catch (err) {
         if (!cancelled) {
           onError(
@@ -208,45 +283,51 @@ export function WorkspacePage({
     activeDocument?.status === "processing";
   const isActiveDocReady = activeDocument?.status === "ready";
 
-  const canUploadDocument = !activeDocument && !activeConversationId;
+  const readyDocuments = documents.filter((d) => d.status === "ready");
+  const indexingDocuments = documents.filter(
+    (d) => d.status === "pending" || d.status === "processing"
+  );
+
+  const canUploadDocument =
+    chatMode === "enterprise" || (!activeDocument && !activeConversationId);
 
   useEffect(() => {
-    if (
-      !user ||
-      !activeDocument ||
-      (activeDocument.status !== "pending" &&
-        activeDocument.status !== "processing")
-    ) {
+    if (!user || indexingDocuments.length === 0) {
       return;
     }
 
     let cancelled = false;
-    const targetDocId = activeDocument.document_id;
+    const pendingIds = indexingDocuments.map((d) => d.document_id);
 
     const timer = window.setTimeout(async () => {
-      try {
-        const res = await getDocumentStatus(targetDocId);
+      for (const targetDocId of pendingIds) {
         if (cancelled) return;
+        try {
+          const res = await getDocumentStatus(targetDocId);
+          if (cancelled) return;
 
-        if (res.data.status === "failed") {
-          setDocuments((prev) =>
-            prev.filter((d) => d.document_id !== targetDocId)
-          );
-          setActiveDocId((prev) => (prev === targetDocId ? null : prev));
-          onError("Document indexing failed. Please try uploading again.");
-          return;
-        }
+          if (res.data.status === "failed") {
+            setDocuments((prev) =>
+              prev.filter((d) => d.document_id !== targetDocId)
+            );
+            setActiveDocId((prev) => (prev === targetDocId ? null : prev));
+            onError(
+              `Indexing failed for ${res.data.filename}. Please try uploading again.`
+            );
+            continue;
+          }
 
-        setDocuments((prev) =>
-          prev.map((d) => (d.document_id === targetDocId ? res.data : d))
-        );
-      } catch (err) {
-        if (cancelled) return;
-        if (err instanceof ApiError && err.statusCode === 404) {
           setDocuments((prev) =>
-            prev.filter((d) => d.document_id !== targetDocId)
+            prev.map((d) => (d.document_id === targetDocId ? res.data : d))
           );
-          setActiveDocId((prev) => (prev === targetDocId ? null : prev));
+        } catch (err) {
+          if (cancelled) return;
+          if (err instanceof ApiError && err.statusCode === 404) {
+            setDocuments((prev) =>
+              prev.filter((d) => d.document_id !== targetDocId)
+            );
+            setActiveDocId((prev) => (prev === targetDocId ? null : prev));
+          }
         }
       }
     }, 2000);
@@ -255,7 +336,7 @@ export function WorkspacePage({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [user, activeDocument, onError]);
+  }, [user, indexingDocuments, onError]);
 
   const activeTurns = activeConversationId
     ? (messagesByConv[activeConversationId] ?? [])
@@ -265,19 +346,72 @@ export function WorkspacePage({
     feedEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeTurns.length, pendingQuery, streamingTurn?.answer, isAsking]);
 
-  const handleUpload = async (file: File) => {
+  const handleUpload = async (
+    file: File,
+    department: DepartmentType = uploadDepartment,
+    accessLevel: AccessLevelType = uploadAccessLevel
+  ) => {
     setIsUploading(true);
     try {
-      const res = await uploadDocument(file);
+      const res = await uploadDocument(file, department, accessLevel);
       setDocuments((prev) => [res.data, ...prev]);
-      setActiveDocId(res.data.document_id);
-      setActiveConversationId(null);
+      if (chatMode === "document") {
+        setActiveDocId(res.data.document_id);
+        setActiveConversationId(null);
+      }
     } catch (err) {
       onError(
         err instanceof ApiError ? err.message : "Failed to upload document."
       );
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleLoadEnterpriseDemo = async () => {
+    if (!user) {
+      setLoginModalOpen(true);
+      return;
+    }
+    if (isUploading || isLoadingEnterpriseDemo) return;
+
+    const existingNames = new Set(documents.map((d) => d.filename));
+    const missing = ENTERPRISE_DEMO_DOCS.filter(
+      (item) => !existingNames.has(item.filename)
+    );
+    if (missing.length === 0) {
+      onError("All 3 Enterprise demo documents are already loaded.");
+      return;
+    }
+
+    setIsLoadingEnterpriseDemo(true);
+    try {
+      for (const item of missing) {
+        const res = await fetch(item.url);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch ${item.filename}.`);
+        }
+        const blob = await res.blob();
+        const file = new File([blob], item.filename, {
+          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        });
+        const uploaded = await uploadDocument(
+          file,
+          item.department,
+          item.accessLevel
+        );
+        setDocuments((prev) => [uploaded.data, ...prev]);
+      }
+    } catch (err) {
+      onError(
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Failed to load Enterprise demo documents."
+      );
+    } finally {
+      setIsLoadingEnterpriseDemo(false);
     }
   };
 
@@ -373,12 +507,27 @@ export function WorkspacePage({
     const matched = conversations.find(
       (c) => c.conversation_id === conversationId
     );
-    if (
+    const mode: ChatMode = matched?.mode ?? "document";
+    setChatMode(mode);
+    if (mode === "enterprise") {
+      setEnterpriseRole(matched?.role ?? "employee");
+      setEnterpriseDepartment(matched?.department ?? "all");
+      setActiveDocId(null);
+    } else if (
       matched?.document_id &&
       documents.some((d) => d.document_id === matched.document_id)
     ) {
       setActiveDocId(matched.document_id);
     } else {
+      setActiveDocId(null);
+    }
+  };
+
+  const handleChangeMode = (nextMode: ChatMode) => {
+    if (nextMode === chatMode) return;
+    setChatMode(nextMode);
+    setActiveConversationId(null);
+    if (nextMode === "enterprise") {
       setActiveDocId(null);
     }
   };
@@ -422,16 +571,32 @@ export function WorkspacePage({
     }
     const trimmed = text.trim();
     if (!trimmed || isAsking) return;
-    if (!activeDocId || !isActiveDocReady) {
+
+    if (chatMode === "document") {
+      if (!activeDocId || !isActiveDocReady) {
+        onError(
+          isActiveDocIndexing
+            ? "Please wait until document indexing finishes."
+            : "Upload or select a document first."
+        );
+        return;
+      }
+    } else if (readyDocuments.length === 0) {
       onError(
-        isActiveDocIndexing
-          ? "Please wait until document indexing finishes."
-          : "Upload or select a document first."
+        indexingDocuments.length > 0
+          ? "Please wait until at least one company document finishes indexing."
+          : "Upload or load Enterprise demo documents first."
       );
       return;
     }
 
     const targetConversationId = activeConversationId;
+    const targetDocId = chatMode === "document" ? activeDocId : null;
+    const targetDept =
+      chatMode === "enterprise" && enterpriseDepartment !== "all"
+        ? enterpriseDepartment
+        : null;
+
     setPendingQuery(trimmed);
     setStreamingTurn(null);
     setIsAsking(true);
@@ -439,12 +604,16 @@ export function WorkspacePage({
 
     let currentSources: SourceCitation[] = [];
     let currentAnswer = "";
+    const turnId = crypto.randomUUID();
 
     try {
       await askQuestionStream(
         {
           user_query: trimmed,
-          document_id: activeDocId,
+          mode: chatMode,
+          document_id: targetDocId,
+          role: enterpriseRole,
+          department: targetDept,
           conversation_id: targetConversationId,
         },
         {
@@ -455,8 +624,8 @@ export function WorkspacePage({
             currentAnswer += text;
             setPendingQuery(null);
             setStreamingTurn({
-              id: "streaming",
-              document_id: activeDocId,
+              id: turnId,
+              document_id: targetDocId,
               query: trimmed,
               answer: currentAnswer,
               sources: currentSources,
@@ -468,7 +637,7 @@ export function WorkspacePage({
             setActiveConversationId(meta.conversation_id);
 
             const turn: ChatTurn = {
-              id: crypto.randomUUID(),
+              id: turnId,
               conversation_id: meta.conversation_id,
               document_id: meta.document_id,
               query: trimmed,
@@ -492,8 +661,14 @@ export function WorkspacePage({
               const updatedItem: ConversationSummary = {
                 conversation_id: meta.conversation_id,
                 title: existing?.title ?? trimmed,
-                document_id: activeDocId,
-                filename: activeDocument?.filename ?? existing?.filename ?? null,
+                document_id: targetDocId,
+                mode: chatMode,
+                role: enterpriseRole,
+                department: targetDept,
+                filename:
+                  chatMode === "document"
+                    ? (activeDocument?.filename ?? existing?.filename ?? null)
+                    : null,
                 updated_at: meta.created_at,
               };
               return [
@@ -559,17 +734,208 @@ export function WorkspacePage({
         <TopBar
           user={user}
           theme={theme}
+          chatMode={chatMode}
           isSigningOut={isSigningOut}
+          onChangeMode={handleChangeMode}
           onToggleTheme={onToggleTheme}
           onToggleSidebar={() => setMobileSidebarOpen((v) => !v)}
           onOpenLogin={() => setLoginModalOpen(true)}
           onLogout={() => void handleLogout()}
         />
 
+        <div className="flex items-center justify-center border-t border-[var(--border-subtle)] bg-[var(--bg-panel)]/70 px-4 py-1.5 sm:hidden">
+          <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+            <button
+              type="button"
+              onClick={() => handleChangeMode("document")}
+              className={`flex cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                chatMode === "document"
+                  ? "bg-[var(--bg-invert)] text-[var(--text-invert)]"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              <FileText className="h-3 w-3" />
+              <span>Document Chat</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleChangeMode("enterprise")}
+              className={`flex cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                chatMode === "enterprise"
+                  ? "bg-[var(--bg-invert)] text-[var(--text-invert)]"
+                  : "text-[var(--text-secondary)]"
+              }`}
+            >
+              <Building2 className="h-3 w-3" />
+              <span>Enterprise KB</span>
+            </button>
+          </div>
+        </div>
+
+        {chatMode === "enterprise" && (
+          <div className="border-y border-[var(--border-subtle)] bg-[var(--bg-panel)]/85 px-4 py-2 sm:px-8">
+            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]">
+                  <Shield className="h-3.5 w-3.5" />
+                  <span>Role:</span>
+                </span>
+                <div className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+                  {ROLES.map((r) => (
+                    <button
+                      key={r.value}
+                      type="button"
+                      title={r.scope}
+                      onClick={() => setEnterpriseRole(r.value)}
+                      className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                        enterpriseRole === r.value
+                          ? "bg-[var(--bg-invert)] text-[var(--text-invert)]"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+
+                <select
+                  aria-label="Filter by department"
+                  value={enterpriseDepartment}
+                  onChange={(e) =>
+                    setEnterpriseDepartment(
+                      e.target.value as DepartmentType | "all"
+                    )
+                  }
+                  className="cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
+                >
+                  <option value="all">All Departments</option>
+                  {DEPARTMENTS.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowKbPanel((v) => !v)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+              >
+                <Building2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <span>KB Docs ({documents.length})</span>
+                {showKbPanel ? (
+                  <ChevronUp className="h-3 w-3 text-[var(--text-muted)]" />
+                ) : (
+                  <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
         <main className="relative flex min-h-0 flex-1 flex-col">
           {/* Scrollable answer feed */}
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-3xl">
+              {chatMode === "enterprise" && showKbPanel && (
+                <div className="mb-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--text-primary)]">
+                        Enterprise Knowledge Base ({readyDocuments.length} ready)
+                      </p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        Role filter ({enterpriseRole}): searches{" "}
+                        {ROLES.find((r) => r.value === enterpriseRole)?.scope}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label="Upload department"
+                        value={uploadDepartment}
+                        onChange={(e) =>
+                          setUploadDepartment(e.target.value as DepartmentType)
+                        }
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+                      >
+                        {DEPARTMENTS.map((dept) => (
+                          <option key={dept} value={dept}>
+                            Dept: {dept}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Upload access level"
+                        value={uploadAccessLevel}
+                        onChange={(e) =>
+                          setUploadAccessLevel(e.target.value as AccessLevelType)
+                        }
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+                      >
+                        <option value="public">Access: public</option>
+                        <option value="employee">Access: employee</option>
+                        <option value="admin">Access: admin</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={isUploading || isLoadingEnterpriseDemo}
+                        onClick={() => void handleLoadEnterpriseDemo()}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-50"
+                      >
+                        {isLoadingEnterpriseDemo && (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        )}
+                        <span>Load Demo (3 Docs)</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-3 space-y-1.5 max-h-48 overflow-y-auto">
+                    {documents.length === 0 ? (
+                      <p className="text-xs text-[var(--text-muted)]">
+                        No documents uploaded yet.
+                      </p>
+                    ) : (
+                      documents.map((doc) => (
+                        <div
+                          key={doc.document_id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                            <span className="truncate font-mono-tech text-[11px] text-[var(--text-primary)]">
+                              {doc.filename}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-mono-tech text-[var(--text-secondary)]">
+                              {doc.department}
+                            </span>
+                            <span className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-mono-tech text-[var(--text-primary)]">
+                              {doc.access_level}
+                            </span>
+                            {doc.status !== "ready" && (
+                              <Loader2 className="h-3 w-3 animate-spin text-[var(--text-muted)]" />
+                            )}
+                            <button
+                              type="button"
+                              disabled={deletingDocId === doc.document_id}
+                              onClick={() =>
+                                void handleDeleteDocument(doc.document_id)
+                              }
+                              aria-label={`Delete ${doc.filename}`}
+                              className="cursor-pointer rounded p-1 text-[var(--text-muted)] hover:text-red-400"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
               {isLoadingWorkspace || isLoadingMessages ? (
                 <div className="mt-20 flex justify-center">
                   <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] font-mono-tech">
@@ -586,11 +952,12 @@ export function WorkspacePage({
                 streamingTurn ||
                 isAsking ? (
                 <div className="space-y-7 pb-4">
-                  {activeTurns.map((turn) => (
+                  {(streamingTurn
+                    ? [...activeTurns, streamingTurn]
+                    : activeTurns
+                  ).map((turn) => (
                     <ChatMessage key={turn.id} turn={turn} />
                   ))}
-
-                  {streamingTurn && <ChatMessage turn={streamingTurn} />}
 
                   {pendingQuery && (
                     <motion.div
@@ -619,6 +986,95 @@ export function WorkspacePage({
 
                   <div ref={feedEndRef} />
                 </div>
+              ) : chatMode === "enterprise" ? (
+                readyDocuments.length === 0 ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mx-auto mt-14 max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 text-center"
+                  >
+                    <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+                      <Building2 className="h-5 w-5" strokeWidth={1.6} />
+                    </div>
+                    <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
+                      Enterprise Knowledge Base
+                    </h2>
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      Load the 3 role-tagged sample company docs (Public,
+                      Employee, Admin) or upload your own PDF/DOCX files to
+                      query across documents with RBAC filtering.
+                    </p>
+                    <div className="mt-5 flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        disabled={
+                          Boolean(user) &&
+                          (isUploading || isLoadingEnterpriseDemo)
+                        }
+                        onClick={() => void handleLoadEnterpriseDemo()}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[var(--bg-invert)] px-4 py-2 text-xs font-medium text-[var(--text-invert)] disabled:opacity-50"
+                      >
+                        {isLoadingEnterpriseDemo ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Building2 className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {isLoadingEnterpriseDemo
+                            ? "Loading Demo..."
+                            : indexingDocuments.length > 0
+                              ? "Indexing Demo Docs..."
+                              : "Load Demo (3 Docs)"}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(user) && isUploading}
+                        onClick={() => {
+                          if (!user) {
+                            setLoginModalOpen(true);
+                            return;
+                          }
+                          fileInputRef.current?.click();
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-50"
+                      >
+                        <ArrowUpFromLine className="h-3.5 w-3.5" />
+                        <span>Upload File</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-12 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                        Enterprise KB · Try RBAC & Multi-Doc Queries
+                      </p>
+                      <span className="text-[11px] font-mono-tech text-[var(--text-muted)]">
+                        Role: {enterpriseRole} (
+                        {ROLES.find((r) => r.value === enterpriseRole)?.scope})
+                      </span>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {ENTERPRISE_STARTER_PROMPTS.map((prompt) => (
+                        <motion.button
+                          key={prompt}
+                          type="button"
+                          whileTap={{ scale: 0.985 }}
+                          onClick={() => void submitQuery(prompt)}
+                          className="group flex cursor-pointer items-start justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3.5 text-left text-xs leading-relaxed text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                        >
+                          <span>{prompt}</span>
+                          <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--text-primary)]" />
+                        </motion.button>
+                      ))}
+                    </div>
+                  </motion.div>
+                )
               ) : !activeDocument ? (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
@@ -767,7 +1223,7 @@ export function WorkspacePage({
               onSubmit={handleFormSubmit}
               className="mx-auto max-w-3xl space-y-2"
             >
-              {activeDocument && (
+              {chatMode === "document" && activeDocument && (
                 <div className="flex items-center justify-start px-2">
                   <div className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)]/95 py-1 pr-2 pl-3 text-[11px] text-[var(--text-primary)] font-mono-tech shadow-sm">
                     <button
@@ -902,7 +1358,12 @@ export function WorkspacePage({
                   rows={1}
                   value={query}
                   readOnly={!user}
-                  disabled={Boolean(user) && (!isActiveDocReady || isAsking)}
+                  disabled={
+                    Boolean(user) &&
+                    (chatMode === "document"
+                      ? !isActiveDocReady || isAsking
+                      : readyDocuments.length === 0 || isAsking)
+                  }
                   onClick={() => {
                     if (!user) {
                       setLoginModalOpen(true);
@@ -928,14 +1389,20 @@ export function WorkspacePage({
                   }}
                   placeholder={
                     !user
-                      ? "Sign in and upload a document to start chatting..."
-                      : activeDocument
-                        ? isActiveDocIndexing
-                          ? `Indexing ${activeDocument.filename}...`
-                          : `Ask about ${activeDocument.filename}...`
-                        : activeConversationId
-                          ? "Document deleted — start a new chat to upload another..."
-                          : "Upload a document first..."
+                      ? "Sign in to start chatting..."
+                      : chatMode === "enterprise"
+                        ? readyDocuments.length > 0
+                          ? `Ask across ${readyDocuments.length} company docs as ${enterpriseRole}...`
+                          : indexingDocuments.length > 0
+                            ? "Indexing Enterprise documents..."
+                            : "Load demo or upload company docs first..."
+                        : activeDocument
+                          ? isActiveDocIndexing
+                            ? `Indexing ${activeDocument.filename}...`
+                            : `Ask about ${activeDocument.filename}...`
+                          : activeConversationId
+                            ? "Document deleted — start a new chat to upload another..."
+                            : "Upload a document first..."
                   }
                   className={`max-h-32 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-sm leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                     !user ? "cursor-pointer" : ""
@@ -946,7 +1413,11 @@ export function WorkspacePage({
                   type="submit"
                   disabled={
                     Boolean(user) &&
-                    (!isActiveDocReady || !query.trim() || isAsking)
+                    ((chatMode === "document"
+                      ? !isActiveDocReady
+                      : readyDocuments.length === 0) ||
+                      !query.trim() ||
+                      isAsking)
                   }
                   whileTap={{ scale: 0.94 }}
                   aria-label="Send question"

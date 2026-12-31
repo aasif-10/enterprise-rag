@@ -28,6 +28,8 @@ def process_document(document_id: str, user_id: str, storage_path: str) -> int:
         document_id=document_id,
         filename=document["filename"],
         namespace=user_id,
+        department=document.get("department", "general"),
+        access_level=document.get("access_level", "employee"),
     )
 
     mark_document_ready(document_id=document_id, chunk_count=chunk_count)
